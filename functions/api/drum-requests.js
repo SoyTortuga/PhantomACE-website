@@ -47,6 +47,7 @@
    ══════════════════════════════════════════════ */
 
 import { isModerator, isBroadcaster } from './admin/moderators.js';
+import { pollNewTips, markApplied, matchTip, isConnected } from './streamlabs.js';
 
 export const QUEUE_KEY = 'drum_queue';
 
@@ -56,6 +57,10 @@ export const QUEUE_KEY = 'drum_queue';
 export const MAX_PENDING = 60;
 export const MAX_PER_USER = 2;
 export const MAX_HISTORY = 40;
+/* Tips that arrived but could not be matched to a request with certainty.
+   They sit here for a moderator to assign, and are capped for the same
+   reason everything else is: this row is written on a timer. */
+export const MAX_LOOSE_TIPS = 20;
 
 /* Field limits. Long enough for "Bleed - Meshuggah" and a sentence of
    context, short enough that the key cannot be inflated by one request. */
@@ -93,7 +98,7 @@ function clean(s, max) {
 }
 
 export function emptyQueue() {
-  return { open: false, requests: [], nowPlaying: null, history: [], seq: 0, tipSeq: 0 };
+  return { open: false, requests: [], nowPlaying: null, history: [], tips: [], seq: 0, tipSeq: 0 };
 }
 
 /* A stored queue is normalised on read so a key written by an older shape,
@@ -106,6 +111,7 @@ export function normalise(q) {
     requests: Array.isArray(q.requests) ? q.requests.filter(r => r && r.id) : [],
     nowPlaying: q.nowPlaying && q.nowPlaying.id ? q.nowPlaying : null,
     history: Array.isArray(q.history) ? q.history.filter(r => r && r.id) : [],
+    tips: Array.isArray(q.tips) ? q.tips.filter(t => t && t.id) : [],
     seq: Number(q.seq) || 0,
     tipSeq: Number(q.tipSeq) || 0,
   };
@@ -148,6 +154,88 @@ function publicRow(r, position) {
   };
 }
 
+/* ── APPLYING STREAMLABS TIPS ─────────────────────────────────────────
+   Polled lazily, off the queue's own GET, rather than from a background
+   worker. The page polls every few seconds while anyone has it open, which
+   on a drum stream is the broadcaster at minimum, and streamlabs.js
+   rate-limits the real call to one per POLL_MS however many pages are
+   watching. Nothing polls while nobody is looking — and nothing needs to,
+   because the donations endpoint returns recent history, so the first look
+   catches up on everything missed.
+
+   ORDER MATTERS: the queue is written FIRST and the tip marked applied
+   second. A crash in between replays the tip, which is harmless (the
+   request is already tipped and setting it again is a no-op) — whereas
+   marking first and crashing would silently drop a tip somebody paid for.
+
+   A tip that cannot be matched with certainty is NOT guessed at. It is
+   parked on the queue for a moderator to assign, because bumping the wrong
+   song both fails the person who paid and pushes somebody else down. */
+async function applyTips(env, { force = false } = {}) {
+  let poll;
+  try {
+    poll = await pollNewTips(env, { force });
+  } catch {
+    /* Streamlabs being down must never take the queue page down with it. */
+    return { applied: 0, loose: 0, error: 'unreachable' };
+  }
+  if (!poll.ok) return { applied: 0, loose: 0, error: poll.reason || null };
+  if (!poll.tips.length) return { applied: 0, loose: 0, error: null };
+
+  /* Oldest first, so two tips for the same queue land in the order they
+     were paid rather than the newest-first order Streamlabs returns. */
+  const incoming = poll.tips.slice().sort((a, b) => (a.at || 0) - (b.at || 0));
+  const minimum = Number(env.STREAMLABS_MIN_TIP) || 0;
+
+  let applied = 0;
+  let loose = 0;
+  const handled = [];
+
+  await env.MARKETPLACE.mutate(QUEUE_KEY, (raw) => {
+    const q = normalise(raw);
+    let changed = false;
+
+    for (const tip of incoming) {
+      handled.push(tip.id);
+
+      /* Under the threshold still counts as dealt with — it is recorded so
+         it cannot come back, but it buys nothing. */
+      if (tip.amount < minimum) continue;
+
+      const hit = matchTip(tip, q.requests);
+      if (hit) {
+        const row = q.requests.find(r => r.id === hit.request.id);
+        if (row && !row.tipped) {
+          row.tipped = true;
+          q.tipSeq = (q.tipSeq || 0) + 1;
+          row.tipSeq = q.tipSeq;
+          /* Amount and currency are kept for moderators only - publicRow
+             never ships them. See the note there. */
+          row.tip = { amount: tip.amount, currency: tip.currency, by: tip.name, how: hit.how };
+          applied++;
+          changed = true;
+        }
+        continue;
+      }
+
+      /* Unmatched: park it, newest first, capped. */
+      q.tips = [{
+        id: tip.id, name: tip.name, message: tip.message,
+        amount: tip.amount, currency: tip.currency, at: tip.at,
+      }, ...q.tips.filter(t => t.id !== tip.id)].slice(0, MAX_LOOSE_TIPS);
+      loose++;
+      changed = true;
+    }
+
+    return changed ? q : undefined;
+  });
+
+  /* Second, deliberately. See the note above. */
+  await markApplied(env, handled);
+
+  return { applied, loose, error: null };
+}
+
 async function readQueue(env) {
   return normalise(await env.MARKETPLACE.get(QUEUE_KEY, 'json'));
 }
@@ -159,6 +247,13 @@ async function readQueue(env) {
 export async function onRequestGet(context) {
   const { request, env } = context;
   const session = getSession(request);
+
+  /* Tips are pulled in before the queue is read, so a tip that landed since
+     the last poll is already reflected in the order returned by this very
+     call rather than showing up one poll later. Rate-limited inside
+     streamlabs.js; a failure there is swallowed and the queue still renders. */
+  const tipState = await applyTips(env);
+
   const q = await readQueue(env);
 
   const list = ordered(q.requests);
@@ -166,6 +261,7 @@ export async function onRequestGet(context) {
 
   const uid = session && session.user_id;
   const mine = uid ? list.filter(r => r.userId === uid).map(r => r.id) : [];
+  const mod = !!session && (isBroadcaster(env, session) || await isModerator(env, session));
 
   return json({
     open: q.open,
@@ -175,7 +271,19 @@ export async function onRequestGet(context) {
     mine,
     counts: { pending: rows.length, max: MAX_PENDING, perUser: MAX_PER_USER },
     canRequest: !!uid && !String(uid).startsWith('guest_'),
-    canModerate: !!session && (isBroadcaster(env, session) || await isModerator(env, session)),
+    canModerate: mod,
+    /* MODERATORS ONLY, all of it. An unmatched tip carries the tipper's
+       name, their note and what they paid; none of that is the queue's
+       business to broadcast. An ordinary viewer gets no `tips` key at all,
+       not an empty one, so there is nothing to read either way. */
+    ...(mod ? {
+      tips: q.tips.slice(0, MAX_LOOSE_TIPS),
+      streamlabs: {
+        connected: await isConnected(env),
+        error: tipState.error,
+        lastApplied: tipState.applied,
+      },
+    } : {}),
   });
 }
 
@@ -197,7 +305,8 @@ export async function onRequestPost(context) {
   const action = String(body.action || '');
 
   const mod = isBroadcaster(env, session) || await isModerator(env, session);
-  const MOD_ACTIONS = new Set(['open', 'close', 'play', 'done', 'skip', 'remove', 'tip', 'untip', 'clear']);
+  const MOD_ACTIONS = new Set(['open', 'close', 'play', 'done', 'skip', 'remove', 'tip', 'untip', 'clear',
+    'assign-tip', 'drop-tip', 'refresh-tips']);
   if (MOD_ACTIONS.has(action) && !mod) return json({ error: 'Moderators only.' }, 403);
 
   switch (action) {
@@ -212,6 +321,9 @@ export async function onRequestPost(context) {
     case 'tip':      return setTipped(env, body, true);
     case 'untip':    return setTipped(env, body, false);
     case 'clear':    return clearQueue(env, body);
+    case 'assign-tip':   return assignTip(env, body);
+    case 'drop-tip':     return dropTip(env, body);
+    case 'refresh-tips': return refreshTips(env);
     default:         return json({ error: 'Unknown action.' }, 400);
   }
 }
@@ -392,4 +504,63 @@ async function clearQueue(env, body) {
   });
 
   return json({ ok: true, removed });
+}
+
+/* ── UNMATCHED TIPS ───────────────────────────────────────────────────
+   A tip streamlabs.js could not tie to a request with certainty. The
+   moderator says which song it was for, and it is applied exactly as a
+   matched one would have been. */
+async function assignTip(env, body) {
+  const tipId = String(body.tipId || '');
+  const id = String(body.id || '');
+  let outcome = null;
+
+  await env.MARKETPLACE.mutate(QUEUE_KEY, (raw) => {
+    const q = normalise(raw);
+    const tip = q.tips.find(t => t.id === tipId);
+    if (!tip) { outcome = { error: 'No such tip.', status: 404 }; return undefined; }
+    const row = q.requests.find(r => r.id === id);
+    if (!row) { outcome = { error: 'No such request.', status: 404 }; return undefined; }
+
+    if (!row.tipped) {
+      row.tipped = true;
+      q.tipSeq = (q.tipSeq || 0) + 1;
+      row.tipSeq = q.tipSeq;
+    }
+    /* Recorded even if it was already tipped: two people may tip the same
+       song, and the second one still paid. */
+    row.tip = { amount: tip.amount, currency: tip.currency, by: tip.name, how: 'assigned' };
+    q.tips = q.tips.filter(t => t.id !== tipId);
+    outcome = { ok: true };
+    return q;
+  });
+
+  if (outcome && outcome.error) return json({ error: outcome.error }, outcome.status);
+  return json({ ok: true });
+}
+
+/* Clear a tip off the unmatched list without applying it - a tip that was
+   not about the queue at all. It stays recorded as applied in the Streamlabs
+   cursor, so dropping it does not make it come back on the next poll. */
+async function dropTip(env, body) {
+  const tipId = String(body.tipId || '');
+  let found = false;
+
+  await env.MARKETPLACE.mutate(QUEUE_KEY, (raw) => {
+    const q = normalise(raw);
+    if (!q.tips.some(t => t.id === tipId)) return undefined;
+    q.tips = q.tips.filter(t => t.id !== tipId);
+    found = true;
+    return q;
+  });
+
+  if (!found) return json({ error: 'No such tip.' }, 404);
+  return json({ ok: true });
+}
+
+/* Poll Streamlabs now rather than waiting out the rate limit - for when the
+   broadcaster can see a tip in their alerts and wants it in the queue. */
+async function refreshTips(env) {
+  const res = await applyTips(env, { force: true });
+  return json({ ok: !res.error, ...res });
 }

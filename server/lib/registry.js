@@ -317,6 +317,18 @@ export const SINGLETONS = {
      back every reward in between. 'none' - a marker that expired would
      re-open every month it recorded. */
   pass_level_migration:  { table: 'singletons', expiry: 'none' },
+
+  /* Streamlabs OAuth tokens - access + refresh, for reading the tip list.
+     SECRET: never returned by a route, never logged. 'none' because no
+     expiry is published for either token, so this row is the only record
+     of a connection the broadcaster authorised by hand; expiring it would
+     silently unlink the integration. */
+  streamlabs_tokens:     { table: 'singletons', expiry: 'none' },
+  /* Which tips have already been applied to the queue, plus when Streamlabs
+     was last called. Bounded by the handler (SEEN_CAP). 'none' - an expiry
+     here would re-apply every tip in the recent list, bumping songs that
+     were already played. */
+  streamlabs_cursor:     { table: 'singletons', expiry: 'none' },
   hype_train_active:     { table: 'singletons', expiry: 'real' },
   hype_train_site:       { table: 'singletons', expiry: 'real' },
   hype_train_drops:      { table: 'singletons', expiry: 'real' },

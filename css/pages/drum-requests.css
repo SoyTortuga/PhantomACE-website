@@ -289,3 +289,72 @@
   }
   .dq-now-song { font-size: 1.25rem; }
 }
+
+/* ── Tips waiting to be placed ──────────────────────────────────────── */
+
+.dq-tips {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.dq-tip-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.8rem 0.9rem;
+  background: var(--gray-mid);
+  border: 1px solid var(--border-mid);
+}
+
+.dq-tip-head {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+/* The amount on a red fill, so it reads at a glance on a stream monitor.
+   #fff is literal: the fill is dark red in both themes. */
+.dq-tip-amount {
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  color: #fff;
+  background: var(--red);
+  padding: 0.1em 0.45em;
+}
+
+.dq-tip-from {
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  color: var(--text-pri);
+}
+
+.dq-tip-msg {
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  color: var(--text-sec);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.dq-tip-acts {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.dq-tip-pick {
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  color: var(--text-pri);
+  background: var(--gray-lo);
+  border: 1px solid var(--border-mid);
+  padding: 0.3rem 0.5rem;
+  max-width: 100%;
+}
+
+.dq-sl-warn {
+  color: var(--red);
+}

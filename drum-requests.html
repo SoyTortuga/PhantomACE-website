@@ -51,14 +51,24 @@
           <button class="btn-secondary" id="dqDoneBtn" type="button">Finished</button>
           <button class="btn-secondary" id="dqSkipBtn" type="button">Skip it</button>
           <button class="btn-secondary" id="dqClearBtn" type="button">Clear pending</button>
+          <button class="btn-secondary" id="dqTipPollBtn" type="button">Check Streamlabs now</button>
         </div>
-        <p class="dq-mod-note">
-          Mark a request <b>tipped</b> from its row when the tip lands in Streamlabs
-          &mdash; it moves ahead of the untipped ones, and ties stay in the order
-          they were asked. No money goes through this site; the tip happens on
-          Streamlabs and this only records that it did.
+        <p class="dq-mod-note" id="dqSlNote">
+          Tips are read from Streamlabs automatically and matched to a request by
+          the song named in the tip message, or by the tipper's name. A tip that
+          cannot be matched for certain is never guessed at &mdash; it waits under
+          <b>Tips to place</b> for you to say which song it was for. You can still
+          mark any row tipped by hand. No money goes through this site.
         </p>
       </div>
+    </section>
+
+    <!-- Tips Streamlabs sent that could not be tied to a request with
+         certainty. Moderators only; hidden otherwise. -->
+    <section class="dq-section" id="dqTipsWrap" hidden>
+      <h2 class="dq-h2">Tips to place</h2>
+      <p class="dq-muted" id="dqTipsLead"></p>
+      <div class="dq-tips" id="dqTips"></div>
     </section>
 
     <section class="dq-section">

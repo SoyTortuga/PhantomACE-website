@@ -38,6 +38,13 @@ export const NON_ROUTE_MODULES = new Set([
      Library, no handler. See functions/api/soft-read.js. */
   'api/soft-read.js',
 
+  /* Streamlabs tip reading, so a tipped drum request jumps the queue.
+     Library, no handler: the callers are drum-requests.js and the
+     broadcaster-only connect route at api/admin/streamlabs.js. Publishing
+     it as a route would be worse than useless - it holds the access and
+     refresh tokens. */
+  'api/streamlabs.js',
+
   /* Crafty Controller client - status and console commands for the
      Minecraft server. Library, no handler; the only callers are the
      /api/minecraft routes beside it. */

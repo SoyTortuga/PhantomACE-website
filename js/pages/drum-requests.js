@@ -264,6 +264,97 @@
     });
   }
 
+  /* ── Tips that could not be placed ───────────────────────────────────
+     Shown to moderators only; the server does not send `tips` at all to
+     anyone else, so there is nothing here to render for a viewer. */
+
+  function tipRow(t) {
+    var node = el('div', 'dq-tip-row');
+
+    var head = el('div', 'dq-tip-head');
+    var amount = (t.currency ? t.currency + ' ' : '') + t.amount;
+    head.appendChild(el('span', 'dq-tip-amount', amount));
+    head.appendChild(el('span', 'dq-tip-from', t.name || 'Anonymous'));
+    node.appendChild(head);
+
+    if (t.message) node.appendChild(el('p', 'dq-tip-msg', t.message));
+
+    /* Pick the song it was for. A select rather than free text: the point
+       is to attach it to a request that exists, not to type one in. */
+    var row = el('div', 'dq-tip-acts');
+    var pick = el('select', 'dq-tip-pick');
+    var blank = el('option', null, 'Which song?');
+    blank.value = '';
+    pick.appendChild(blank);
+    state.requests.forEach(function (r) {
+      var o = el('option', null, r.position + '. ' + r.song);
+      o.value = r.id;
+      pick.appendChild(o);
+    });
+    row.appendChild(pick);
+
+    var place = el('button', 'dq-mini', 'Place it');
+    place.type = 'button';
+    place.addEventListener('click', function () {
+      if (!pick.value) return;
+      act({ action: 'assign-tip', tipId: t.id, id: pick.value });
+    });
+    row.appendChild(place);
+
+    var drop = el('button', 'dq-mini', 'Not a request');
+    drop.type = 'button';
+    drop.addEventListener('click', function () { act({ action: 'drop-tip', tipId: t.id }); });
+    row.appendChild(drop);
+
+    node.appendChild(row);
+    return node;
+  }
+
+  function renderTips() {
+    var wrap = $('dqTipsWrap');
+    var host = $('dqTips');
+    var lead = $('dqTipsLead');
+    if (!wrap || !host) return;
+
+    var tips = state.tips || [];
+    wrap.hidden = !state.canModerate || !tips.length;
+    if (wrap.hidden) { clear(host); return; }
+
+    if (lead) {
+      lead.textContent = tips.length === 1
+        ? 'One tip came in that could not be matched to a request on its own.'
+        : tips.length + ' tips came in that could not be matched on their own.';
+    }
+
+    clear(host);
+    tips.forEach(function (t) { host.appendChild(tipRow(t)); });
+  }
+
+  /* The Streamlabs connection itself: only worth saying anything about when
+     it is broken, and only to a moderator who can act on it. */
+  function renderStreamlabs() {
+    var note = $('dqSlNote');
+    if (!note || !state.canModerate) return;
+    var sl = state.streamlabs;
+    if (!sl) return;
+
+    var warn = note.querySelector('.dq-sl-warn');
+    if (warn) warn.remove();
+
+    var msg = null;
+    if (!sl.connected) {
+      msg = 'Streamlabs is not connected, so tips are not being read. Connect it at /api/admin/streamlabs.';
+    } else if (sl.error === 'auth') {
+      msg = 'Streamlabs rejected the stored token. Reconnect it at /api/admin/streamlabs.';
+    } else if (sl.error) {
+      msg = 'Streamlabs could not be reached just now (' + sl.error + '). Tips will catch up by themselves.';
+    }
+    if (msg) {
+      var w = el('span', 'dq-sl-warn', ' ' + msg);
+      note.appendChild(w);
+    }
+  }
+
   /* ── Moderator bar ───────────────────────────────────────────────── */
 
   function renderMod() {
@@ -289,6 +380,7 @@
       dqSkipBtn:  function () { return { action: 'skip' }; },
       dqOpenBtn:  function () { return { action: state.open ? 'close' : 'open' }; },
       dqClearBtn: function () { return { action: 'clear' }; },
+      dqTipPollBtn: function () { return { action: 'refresh-tips' }; },
     };
     Object.keys(map).forEach(function (id) {
       var btn = $(id);
@@ -329,8 +421,10 @@
         renderAsk();
         renderNow();
         renderList();
+        renderTips();
         renderHistory();
         renderMod();
+        renderStreamlabs();
       }
     } catch (e) {
       /* A failed poll is left silent on purpose: the stream's wifi dropping
