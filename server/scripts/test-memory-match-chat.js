@@ -73,7 +73,7 @@ const save = (env, g) => env._store.set('mm_chat', JSON.stringify(g));
 async function view(env) { return await (await mmc.onRequestGet({ env })).json(); }
 const vote = (env, id, n, name) => mmc.flipFromChat(env, { userId: id, name: name || ('u' + id), text: String(n) });
 const entries = (env, id) => {
-  for (const [k, v] of env._store) if (k.startsWith(`gwe_${id}_`)) return JSON.parse(v).entries;
+  for (const [k, v] of env._store) if (k === `sig_${id}`) return JSON.parse(v).balance;
   return 0;
 };
 /** Wind the clock back so the current window has already closed. */

@@ -276,8 +276,8 @@ export async function recordCheckin(env, { userId, username, streamId, startedAt
      Awarding first and failing to record would pay the same tier again on
      the next check-in, every time, forever. */
   for (const a of result.awards) {
-    const { addEntries } = await import('./giveaway-entries.js');
-    await addEntries(env, uid, username, a.entries, `checkin:${a.label}`);
+    const { addSigils } = await import('./sigils.js');
+    await addSigils(env, uid, username, a.entries, `checkin:${a.label}`);
   }
 
   return result;

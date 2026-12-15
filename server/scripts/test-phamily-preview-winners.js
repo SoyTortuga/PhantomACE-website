@@ -45,7 +45,7 @@ globalThis.Date = class extends RealDate {
 import * as R from '../../functions/api/phamily-rewards.js';
 import * as phamilyTime from '../../functions/api/phamily-time.js';
 import { onRequestGet as hypeGet } from '../../functions/api/hype-train.js';
-import { ledgerKey } from '../../functions/api/giveaway-entries.js';
+import { sigilKey } from '../../functions/api/sigils.js';
 import { monthKey, nextMonthKey, nextMonthOf } from '../../functions/api/season-time.js';
 
 const MK = monthKey();
@@ -113,8 +113,8 @@ const userData = (env, userId, month = MK) => {
   return raw ? JSON.parse(raw) : null;
 };
 const ledgerEntries = (env, userId) => {
-  const raw = env._store.get(ledgerKey(userId, MK));
-  return raw ? JSON.parse(raw).entries : 0;
+  const raw = env._store.get(sigilKey(userId));
+  return raw ? JSON.parse(raw).balance : 0;
 };
 const inventory = (env, userId) => {
   const raw = env._store.get(`inv_${userId}`);
@@ -210,7 +210,7 @@ check('nextMonthOf rolls a December into the next year', nextMonthOf('2026-12'),
 
 /* The real table, not a copy: a pass reward and a chat drop pay from the
    same economy, and that is the thing worth checking. */
-const { ENTRIES_BY_RARITY } = await import('../../functions/api/giveaway-entries.js');
+const { SIGILS_BY_RARITY: ENTRIES_BY_RARITY } = await import('../../functions/api/sigils.js');
 
 /* The follower level-10 card back: a non-giveaway cosmetic, common (2 entries),
    keyed by the item NAME it is granted under. */
@@ -233,7 +233,7 @@ const cardbackItemId = R.nameKeyedItemId('cardback', cardbackReward.name);
   check('the key is recorded as claimed', userData(env, USERS.viewer.user_id).claimedRewards, [CARDBACK_KEY]);
 
   /* The ledger history labels it as a duplicate conversion. */
-  const led = JSON.parse(env._store.get(ledgerKey(USERS.viewer.user_id, MK)));
+  const led = JSON.parse(env._store.get(sigilKey(USERS.viewer.user_id)));
   ok('the ledger source marks it a duplicate conversion',
     led.history.some(h => String(h.source || '').startsWith('phamily-dupe:')));
 

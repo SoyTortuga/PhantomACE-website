@@ -126,7 +126,7 @@ const fresh = (pools) => { chat = []; refuseSend = false; return makeEnv({ pools
   });
   ok('the headline reaches chat', chat[0].includes('Ash just subscribed! Thank you!'));
   ok('alongside the code', chat[0].includes(r.code));
-  ok('and the entry value', chat[0].includes(String(TIER_INFO.rare.entries)));
+  ok('and the entry value', chat[0].includes(String(TIER_INFO.rare.sigils)));
 }
 
 /* ── Several codes, one message each ─────────────────────────────────── */

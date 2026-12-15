@@ -200,8 +200,8 @@ const game = (env, code) => JSON.parse(env._store.get('bingo_' + code));
      bingo prize goes through the shared economy and not merely that two
      identical literals are identical. */
   const env = makeEnv({ moderators: ['101'] });
-  const { ENTRIES_BY_RARITY: expected } =
-    await import('../../functions/api/giveaway-entries.js');
+  const { SIGILS_BY_RARITY: expected } =
+    await import('../../functions/api/sigils.js');
   for (const [rarity, entries] of Object.entries(expected)) {
     const code = 'R' + rarity.slice(0, 3).toUpperCase();
     await post(create, env, 'mod', { code });

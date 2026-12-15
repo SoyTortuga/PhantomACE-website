@@ -253,8 +253,8 @@ export async function lockVote(env) {
     try {
       const profile = await env.MARKETPLACE.get(`profile_${winner.firstBy}`, 'json');
       if (profile) {
-        const { addEntries } = await import('./giveaway-entries.js');
-        await addEntries(env, String(winner.firstBy), winner.firstName, WIN_ENTRIES, 'chat-vote');
+        const { addSigils } = await import('./sigils.js');
+        await addSigils(env, String(winner.firstBy), winner.firstName, WIN_ENTRIES, 'chat-vote');
         paid = true;
       }
     } catch (err) {

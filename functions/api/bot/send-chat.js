@@ -7,12 +7,12 @@
    ══════════════════════════════════════════════ */
 
 import { activateItemCode, activateNextItemCode } from '../item-codes.js';
-import { ENTRIES_BY_RARITY } from '../giveaway-entries.js';
+import { SIGILS_BY_RARITY } from '../sigils.js';
 
 /* The emoji is a chat-formatting concern and belongs here; what a rarity is
-   WORTH is not, and is taken from giveaway-entries.js, which owns the ledger
-   those entries land in. This table used to carry its own copy of the
-   numbers, and phamily-time.js carried another — agreeing by luck. */
+   WORTH is not, and is taken from sigils.js, which owns the purse those
+   Sigils land in. This table used to carry its own copy of the numbers, and
+   phamily-time.js carried another — agreeing by luck. */
 const TIER_EMOJI = {
   common: '🎟️',
   uncommon: '🎫',
@@ -22,7 +22,7 @@ const TIER_EMOJI = {
 
 export const TIER_INFO = Object.freeze(Object.fromEntries(
   Object.entries(TIER_EMOJI).map(([rarity, emoji]) =>
-    [rarity, { entries: ENTRIES_BY_RARITY[rarity], emoji }])
+    [rarity, { sigils: SIGILS_BY_RARITY[rarity], emoji }])
 ));
 
 const CODE_EXPIRY_SECONDS = 300;
@@ -311,7 +311,7 @@ export async function dropCodeAction(env, rarity, actorLabel, opts = {}) {
      the worst possible first impression of a drop. */
   const { registerDropCode } = await import('../giveaway-entries.js');
   for (const code of codes) {
-    await registerDropCode(env, code, tier, info.entries, { source: 'manual' });
+    await registerDropCode(env, code, tier, info.sigils, { source: 'manual' });
   }
 
   /* Optional headline so a milestone drop can say WHY it fired — "thanks for
@@ -324,7 +324,7 @@ export async function dropCodeAction(env, rarity, actorLabel, opts = {}) {
   for (const code of codes) {
     const msg = opts.headline
       ? `${info.emoji} ${opts.headline.slice(0, 120)} ${info.emoji} ${tier.toUpperCase()} code: ${code} — ` +
-        `${info.entries} bonus entries! Claim at phantomace.tv/giveaway (Twitch login required) — expires in 5 min!`
+        `${info.sigils} Sigils! Claim at phantomace.tv/giveaway (Twitch login required) — expires in 5 min!`
       : `${rarityLabel} - ${code} phantomace.tv/giveaway`;
     if (await sendChatMessage(env, msg)) sentCount++;
   }

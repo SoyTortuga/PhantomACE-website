@@ -225,7 +225,7 @@ export async function onSquareCalled(env, code) {
      Bounded rather than all at once: the pool holds ten connections and this
      runs during a live game, so a hundred-voter card firing a hundred queries
      would put every other request on the site behind it. */
-  const { addEntries } = await import('./giveaway-entries.js');
+  const { addSigils } = await import('./sigils.js');
   const PAY_CONCURRENCY = 5;
   let paid = 0;
 
@@ -233,7 +233,7 @@ export async function onSquareCalled(env, code) {
     try {
       const profile = await env.MARKETPLACE.get(`profile_${v.userId}`, 'json');
       if (!profile) return;
-      await addEntries(env, v.userId, v.name, WIN_ENTRIES, 'bingo-chat');
+      await addSigils(env, v.userId, v.name, WIN_ENTRIES, 'bingo-chat');
       paid++;
     } catch (err) {
       /* One voter who cannot be credited must not cost the rest their

@@ -453,6 +453,13 @@ export const FAMILIES = [
   { prefix: 'ps_room_',        table: 'ps_rooms',         expiry: 'real' },
   { prefix: 'bingo_',          table: 'bingo_rooms',      expiry: 'real' },
   { prefix: 'inv_',            table: 'inventories',      expiry: 'none' },
+  /* sig_{userId} — the Sigil purse that replaced giveaway entries. On
+     `singletons` rather than a table of its own so the switch deploys with a
+     pull and a restart, with no schema change on the rig.
+
+     'none', emphatically: this is a spendable balance someone earned over
+     months. An expiry here would delete people's money. */
+  { prefix: 'sig_',            table: 'singletons',       expiry: 'none' },
   { prefix: 'pt_',             table: 'phamily_months',   expiry: 'none' },
 
   /* ci_{userId} — a viewer's check-in history, for streaks. Distinct from

@@ -99,7 +99,7 @@ const sources = new Set();
 // the final `...` or '...' literal before the closing paren is the source.
 // [^;] keeps the match inside one statement, so it never spans from the
 // addEntries() definition or one call into a later call's string argument.
-const addEntriesRe = /addEntries\(\s*env[^;]*?,\s*(`[^`]*`|'[^']*')\s*\)/g;
+const addEntriesRe = /addSigils\(\s*env[^;]*?,\s*(`[^`]*`|'[^']*')\s*\)/g;
 for (const f of apiFiles) {
   const code = fs.readFileSync(f, 'utf8');
   let m;
@@ -128,8 +128,8 @@ for (const src of [...sources].sort()) {
    change one and a rare from a chat drop is worth a different number of
    entries than a rare from the pass, with nothing anywhere to say so. */
 {
-  const { ENTRIES_BY_RARITY, entriesForRarity } =
-    await import('../../functions/api/giveaway-entries.js');
+  const { SIGILS_BY_RARITY: ENTRIES_BY_RARITY, sigilsForRarity: entriesForRarity } =
+    await import('../../functions/api/sigils.js');
   const { TIER_INFO } = await import('../../functions/api/bot/send-chat.js');
 
   check('the table covers every rarity a drop can be',
@@ -153,7 +153,7 @@ for (const src of [...sources].sort()) {
   check('TIER_INFO covers the same rarities',
     Object.keys(TIER_INFO).sort(), Object.keys(ENTRIES_BY_RARITY).sort());
   check('and takes every value from the table',
-    Object.entries(TIER_INFO).filter(([r, v]) => v.entries !== ENTRIES_BY_RARITY[r]), []);
+    Object.entries(TIER_INFO).filter(([r, v]) => v.sigils !== ENTRIES_BY_RARITY[r]), []);
   ok('while keeping its own emoji, which is a chat concern',
     Object.values(TIER_INFO).every(v => typeof v.emoji === 'string' && v.emoji));
 
@@ -192,8 +192,8 @@ for (const src of [...sources].sort()) {
     if (f in NOT_ENTRIES) return false;
     try { return LITERAL.test(fs.readFileSync(path.join(REPO, f), 'utf8')); } catch { return false; }
   });
-  check('the entries table is written down in exactly one file',
-    copies, ['functions/api/giveaway-entries.js']);
+  check('the rarity table is written down in exactly one file',
+    copies, ['functions/api/sigils.js']);
 }
 
 /* ── Report ──────────────────────────────────────────────────────────── */

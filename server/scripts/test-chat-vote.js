@@ -76,7 +76,7 @@ async function view(env) {
   return await (await cv.onRequestGet({ env })).json();
 }
 const entries = (env, id) => {
-  for (const [k, v] of env._store) if (k.startsWith(`gwe_${id}_`)) return JSON.parse(v).entries;
+  for (const [k, v] of env._store) if (k === `sig_${id}`) return JSON.parse(v).balance;
   return 0;
 };
 const OPTS = ['Leshy', 'Heket', 'Kallamar'];

@@ -81,7 +81,7 @@ const round = (env) => {
 };
 const entries = (env, id) => {
   for (const [k, v] of env._store) {
-    if (k.startsWith(`gwe_${id}_`)) return JSON.parse(v).entries;
+    if (k === `sig_${id}`) return JSON.parse(v).balance;
   }
   return 0;
 };

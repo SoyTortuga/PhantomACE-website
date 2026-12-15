@@ -66,7 +66,7 @@ const POST = (env, userId, body) => sss.onRequestPost({ env, request: sessionReq
 const entriesFor = (env, userId) => {
   let total = 0;
   for (const [, v] of env.MARKETPLACE.store) {
-    try { const r = JSON.parse(v); if (r && r.userId === String(userId) && r.entries != null) total += Number(r.entries) || 0; } catch { /* skip */ }
+    try { const r = JSON.parse(v); if (r && r.userId === String(userId) && r.balance != null) total += Number(r.balance) || 0; } catch { /* skip */ }
   }
   return total;
 };

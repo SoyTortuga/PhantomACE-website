@@ -34,7 +34,7 @@ const setNow = (iso) => { FAKE_NOW = RealDate.parse(iso); };
 
 import * as quests from '../../functions/api/quests.js';
 import { weekKey, monthKey } from '../../functions/api/season-time.js';
-import { ledgerKey } from '../../functions/api/giveaway-entries.js';
+import { sigilKey } from '../../functions/api/sigils.js';
 
 let passed = 0;
 const failures = [];
@@ -116,9 +116,12 @@ function seedAll(env) {
      not exist for anyone outside the cap. */
   env._store.set(`mmweek_${UID}_2026-W42`, JSON.stringify({ wk: '2026-W42', games: 6, bestMoves: 20 }));
 }
-const ledger = (env, month = monthKey()) => {
-  const raw = env._store.get(ledgerKey(UID, month));
-  return raw ? JSON.parse(raw) : null;
+const ledger = (env) => {
+  const raw = env._store.get(sigilKey(UID));
+  if (!raw) return null;
+  const rec = JSON.parse(raw);
+  /* The quest tests assert on `entries`; the purse calls it `balance`. */
+  return { ...rec, entries: rec.balance };
 };
 const ptHours = (env, month = monthKey()) => {
   const raw = env._store.get(`pt_${UID}_${month}`);

@@ -296,8 +296,8 @@ async function addPhamilyMinutes(env, userId, username, minutes) {
 async function payReward(env, session, quest) {
   const reward = quest.reward;
   if (reward.type === 'entries') {
-    const { addEntries } = await import('./giveaway-entries.js');
-    const total = await addEntries(env, session.user_id, session.display_name, reward.amount, `quest:${quest.id}`);
+    const { addSigils } = await import('./sigils.js');
+    const total = await addSigils(env, session.user_id, session.display_name, reward.amount, `quest:${quest.id}`);
     return { entriesTotal: total };
   }
   if (reward.type === 'minutes') {

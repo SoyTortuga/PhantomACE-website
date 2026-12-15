@@ -153,8 +153,8 @@ export async function onRequestPost(context) {
   let entryGranted = false;
   if (correct) {
     try {
-      const { addEntries } = await import('../giveaway-entries.js');
-      await addEntries(env, session.user_id, session.display_name || 'Someone', 1, 'daily-rite');
+      const { addSigils } = await import('../sigils.js');
+      await addSigils(env, session.user_id, session.display_name || 'Someone', 1, 'daily-rite');
       entryGranted = true;
     } catch (err) { console.error('[rite] entry grant failed:', err && err.message); }
   }

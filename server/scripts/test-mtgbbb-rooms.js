@@ -337,7 +337,7 @@ const createBody = (code, extra = {}) => ({ code, setCode: FAKE_SET_CODE, boxes:
    the duplicate guard then refused every retry — unfixable from the panel,
    at the loudest moment in the game. */
 {
-  const env = makeEnv({ moderators: ['101'], failWrites: (k) => k.startsWith('gwe_') });
+  const env = makeEnv({ moderators: ['101'], failWrites: (k) => k.startsWith('sig_') });
   await post(create, env, 'mod', createBody('FAIL'));
   await post(join, env, 'player', { code: 'FAIL', name: 'Gus' });
 
@@ -358,7 +358,7 @@ const createBody = (code, extra = {}) => ({ code, setCode: FAKE_SET_CODE, boxes:
   const envFlaky = { ...env2, MARKETPLACE: {
     ...env2.MARKETPLACE,
     async mutate(k, fn, o) {
-      if (broken && k.startsWith('gwe_')) throw new Error('store unavailable');
+      if (broken && k.startsWith('sig_')) throw new Error('store unavailable');
       return env2.MARKETPLACE.mutate(k, fn, o);
     },
   } };

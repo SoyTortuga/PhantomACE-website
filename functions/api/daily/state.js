@@ -111,8 +111,8 @@ export async function markDailyComplete(env, userId, username, challengeId) {
   let metaGranted = false;
   if (result && result.grantMeta) {
     try {
-      const { addEntries } = await import('../giveaway-entries.js');
-      await addEntries(env, userId, username || 'Someone', META_ENTRIES, 'daily-clear');
+      const { addSigils } = await import('../sigils.js');
+      await addSigils(env, userId, username || 'Someone', META_ENTRIES, 'daily-clear');
       metaGranted = true;
     } catch (err) {
       console.error('[daily] meta reward failed:', err && err.message);

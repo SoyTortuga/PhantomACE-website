@@ -482,10 +482,10 @@ async function handleHeartbeat(env, session, mk, now) {
      every heartbeat forever. The source stays `phamily:<name>` so the giveaway
      history labels these exactly as the manual claim used to. */
   if (toCredit.length) {
-    const { addEntries } = await import('./giveaway-entries.js');
+    const { addSigils } = await import('./sigils.js');
     for (const g of toCredit) {
-      const entries = GIVEAWAY_ENTRIES_BY_RARITY[g.rarity] || GIVEAWAY_ENTRIES_BY_RARITY.common;
-      await addEntries(env, session.user_id, session.display_name, entries, `phamily:${g.name || 'Giveaway Entries'}`);
+      const entries = SIGILS_BY_RARITY_TABLE[g.rarity] || SIGILS_BY_RARITY_TABLE.common;
+      await addSigils(env, session.user_id, session.display_name, entries, `phamily:${g.name || 'Giveaway Entries'}`);
     }
   }
 
@@ -507,7 +507,7 @@ async function handleHeartbeat(env, session, mk, now) {
 /* From giveaway-entries.js, not a copy of it. This was its own table, and a
    drop's worth was written out separately in bot/send-chat.js — the two
    agreed by luck rather than by construction. */
-import { ENTRIES_BY_RARITY as GIVEAWAY_ENTRIES_BY_RARITY } from './giveaway-entries.js';
+import { SIGILS_BY_RARITY as SIGILS_BY_RARITY_TABLE } from './sigils.js';
 
 /* 'giveaway' is deliberately absent from this map — see grantReward below.
    It is the one reward type that is not an inventory item. */
@@ -601,9 +601,9 @@ async function grantReward(env, session, { id, type, rarity, name, cosmeticId, t
   if (!type) return;
 
   if (type === 'giveaway') {
-    const entries = GIVEAWAY_ENTRIES_BY_RARITY[rarity] || GIVEAWAY_ENTRIES_BY_RARITY.common;
-    const { addEntries } = await import('./giveaway-entries.js');
-    await addEntries(env, session.user_id, session.display_name, entries, `phamily:${name || 'reward'}`);
+    const entries = SIGILS_BY_RARITY_TABLE[rarity] || SIGILS_BY_RARITY_TABLE.common;
+    const { addSigils } = await import('./sigils.js');
+    await addSigils(env, session.user_id, session.display_name, entries, `phamily:${name || 'reward'}`);
     return;
   }
 
@@ -624,9 +624,9 @@ async function grantReward(env, session, { id, type, rarity, name, cosmeticId, t
      giveaway-type rewards (#7 auto-credits those; they return above and are not
      cosmetics), so it cannot double-credit them. */
   if (res === 'duplicate') {
-    const entries = GIVEAWAY_ENTRIES_BY_RARITY[rarity] || GIVEAWAY_ENTRIES_BY_RARITY.common;
-    const { addEntries } = await import('./giveaway-entries.js');
-    await addEntries(env, session.user_id, session.display_name, entries, `phamily-dupe:${name || type}`);
+    const entries = SIGILS_BY_RARITY_TABLE[rarity] || SIGILS_BY_RARITY_TABLE.common;
+    const { addSigils } = await import('./sigils.js');
+    await addSigils(env, session.user_id, session.display_name, entries, `phamily-dupe:${name || type}`);
   }
 }
 

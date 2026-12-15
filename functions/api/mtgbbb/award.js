@@ -69,7 +69,7 @@ export async function onRequestPost(context) {
   }
 
   const { TIER_INFO } = await import('../bot/send-chat.js');
-  const entries = TIER_INFO[rarity].entries;
+  const entries = TIER_INFO[rarity].sigils;
 
   let failure = null;
   let awarded = null;
@@ -108,8 +108,8 @@ export async function onRequestPost(context) {
   const userId = playerId.slice(2); // strip the 'u_' prefix
   let total = 0;
   try {
-    const { addEntries } = await import('../giveaway-entries.js');
-    total = await addEntries(env, userId, awarded.name, entries, `mtgbbb:${rarity}`);
+    const { addSigils } = await import('../sigils.js');
+    total = await addSigils(env, userId, awarded.name, entries, `mtgbbb:${rarity}`);
   } catch (err) {
     console.error('[mtgbbb/award] entry credit failed:', err.message);
 

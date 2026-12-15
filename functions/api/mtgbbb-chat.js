@@ -196,8 +196,8 @@ export async function resolveGuessRound(env, { code, card }) {
     try {
       const profile = await env.MARKETPLACE.get(`profile_${w.userId}`, 'json');
       if (!profile) continue;
-      const { addEntries } = await import('./giveaway-entries.js');
-      await addEntries(env, w.userId, w.name, WIN_ENTRIES, `mtgbbb-guess:pack${pack}`);
+      const { addSigils } = await import('./sigils.js');
+      await addSigils(env, w.userId, w.name, WIN_ENTRIES, `mtgbbb-guess:pack${pack}`);
       paid++;
       paidNames.add(w.name);
     } catch (err) {

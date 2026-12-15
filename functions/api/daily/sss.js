@@ -361,8 +361,8 @@ export async function onRequestPost(context) {
     await markDailyComplete(env, session.user_id, session.display_name, 'sss');
     if (perfect && !existing.paidPerfect) {
       try {
-        const { addEntries } = await import('../giveaway-entries.js');
-        await addEntries(env, session.user_id, session.display_name || 'Someone', 1, 'daily-sss');
+        const { addSigils } = await import('../sigils.js');
+        await addSigils(env, session.user_id, session.display_name || 'Someone', 1, 'daily-sss');
         await env.MARKETPLACE.mutate(recKey(session.user_id), (cur) => {
           const r = cur && cur.day === day ? cur : { day, answers: {} };
           r.paidPerfect = true;

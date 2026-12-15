@@ -347,8 +347,8 @@ export async function offerGuess(env, { userId, name, text }) {
      second feature does the same thing in the other order. */
   if (credited) {
     try {
-      const { addEntries } = await import('./giveaway-entries.js');
-      await addEntries(env, credited.id, credited.name, WIN_ENTRIES, 'chat-scramble');
+      const { addSigils } = await import('./sigils.js');
+      await addSigils(env, credited.id, credited.name, WIN_ENTRIES, 'chat-scramble');
     } catch (err) {
       /* The win still stands. Losing the entries is worth a log, not a
          reversal of something already announced in chat. */

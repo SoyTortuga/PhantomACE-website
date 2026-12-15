@@ -282,8 +282,8 @@ async function recordFinish(env, finished) {
     try {
       const profile = await env.MARKETPLACE.get(`profile_${finished.byId}`, 'json');
       if (profile) {
-        const { addEntries } = await import('./giveaway-entries.js');
-        await addEntries(env, String(finished.byId), finished.byName, WIN_ENTRIES, 'memory-match-chat');
+        const { addSigils } = await import('./sigils.js');
+        await addSigils(env, String(finished.byId), finished.byName, WIN_ENTRIES, 'memory-match-chat');
         paid = true;
       }
     } catch (err) {

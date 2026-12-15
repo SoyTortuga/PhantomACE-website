@@ -105,27 +105,11 @@ export async function addEntries(env, userId, username, count, source) {
   return total;
 }
 
-/** The free alternate method of entry grants exactly this many entries. */
-/* WHAT A RARITY IS WORTH, once. This was written out twice in production —
-   TIER_INFO in bot/send-chat.js for drops and bingo prizes, and a private
-   const in phamily-time.js for the pass — plus twice more in scripts. They
-   agreed, but nothing made them: changing one would have split the prize
-   economy in two, a rare from chat being worth a different number of entries
-   than a rare from the pass, silently.
-
-   It lives here because this file owns addEntries and the ledger the numbers
-   land in. Frozen, so a caller cannot edit the shared table by accident. */
-export const ENTRIES_BY_RARITY = Object.freeze({
-  common: 2,
-  uncommon: 5,
-  rare: 15,
-  mythic: 50,
-});
-
-/** Entries for a rarity, falling back to common for anything unrecognised. */
-export function entriesForRarity(rarity) {
-  return ENTRIES_BY_RARITY[rarity] || ENTRIES_BY_RARITY.common;
-}
+/* WHAT A RARITY IS WORTH now lives in sigils.js, beside the purse the numbers
+   land in — re-exported here ONLY because this file is where it used to live
+   and the drop machinery below still quotes it. Import it from sigils.js in
+   anything new; there is one table, and this is a signpost to it. */
+export { SIGILS_BY_RARITY, sigilsForRarity } from './sigils.js';
 
 export const AMOE_ENTRIES = 1;
 
@@ -377,7 +361,12 @@ export async function redeemDropCode(env, userId, username, code) {
 
   if (!claimed) return { ok: false, reason: 'already' };
 
-  const total = await addEntries(env, userId, username, entries, `drop:${tier}`);
+  /* A dropped code pays SIGILS now, not a monthly giveaway entry. The drop
+     machinery around it is unchanged — the code, the five-minute window, the
+     chat post and the overlay card are all still what they were; only what
+     lands in the viewer's account at the end of it changed. */
+  const { addSigils } = await import('./sigils.js');
+  const total = await addSigils(env, userId, username, entries, `drop:${tier}`);
   return { ok: true, entries, total, tier };
 }
 

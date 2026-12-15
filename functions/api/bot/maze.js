@@ -341,8 +341,8 @@ async function performMove(env, dir, name, { hint = false, userId = null } = {})
     }
     if (cleared.userId) {
       try {
-        const { addEntries } = await import('../giveaway-entries.js');
-        await addEntries(env, String(cleared.userId), cleared.name, 1, `maze:level${cleared.level}`);
+        const { addSigils } = await import('../sigils.js');
+        await addSigils(env, String(cleared.userId), cleared.name, 1, `maze:level${cleared.level}`);
       } catch (err) { console.error('[maze] entry credit failed:', err.message); }
     }
     try {

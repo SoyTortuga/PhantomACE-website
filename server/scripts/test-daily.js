@@ -81,7 +81,7 @@ function entriesFor(env, userId) {
   for (const [, v] of env.MARKETPLACE.store) {
     try {
       const rec = JSON.parse(v);
-      if (rec && rec.userId === String(userId) && rec.entries != null) total += Number(rec.entries) || 0;
+      if (rec && rec.userId === String(userId) && rec.balance != null) total += Number(rec.balance) || 0;
     } catch { /* not a JSON record */ }
   }
   return total;

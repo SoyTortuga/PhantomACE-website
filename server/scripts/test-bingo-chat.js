@@ -73,7 +73,7 @@ async function view(env) {
 }
 const stamp = (env, id, n, name) => bgc.stampFromChat(env, { userId: id, name: name || ('u' + id), text: String(n) });
 const entries = (env, id) => {
-  for (const [k, v] of env._store) if (k.startsWith(`gwe_${id}_`)) return JSON.parse(v).entries;
+  for (const [k, v] of env._store) if (k === `sig_${id}`) return JSON.parse(v).balance;
   return 0;
 };
 /** Call every square of chat's card except the ones named, to force a line. */

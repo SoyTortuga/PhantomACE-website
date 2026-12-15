@@ -346,7 +346,7 @@ export async function onRequestGet(context) {
     rarity: r,
     title: RARITY_REWARDS[r].title,
     colour: RARITY_REWARDS[r].colour,
-    entries: (TIER_INFO[r] || {}).entries || 0,
+    entries: (TIER_INFO[r] || {}).sigils || 0,
   }));
 
   /* The monthly-ledger draw, shown alongside the Big Prize event but entirely
@@ -592,7 +592,7 @@ export async function onRequestPost(context) {
        Locked to the winner and good for a week, because a prize is not a
        race. */
     const { registerDropCode, recordPrize, PRIZE_WINDOW_SECONDS } = await import('../giveaway-entries.js');
-    const entries = (TIER_INFO[tier] || {}).entries || 0;
+    const entries = (TIER_INFO[tier] || {}).sigils || 0;
     await registerDropCode(env, code, tier, entries, {
       source: 'giveaway-win',
       lockedTo: winner.userId,
@@ -765,7 +765,7 @@ export async function onRequestPost(context) {
     /* Register it AND record the prize, locked to the winner for the 7-day
        window, so it is claimable on /giveaway exactly like a Big Prize win. */
     const { registerDropCode, recordPrize, PRIZE_WINDOW_SECONDS } = await import('../giveaway-entries.js');
-    const entries = (TIER_INFO[tier] || {}).entries || 0;
+    const entries = (TIER_INFO[tier] || {}).sigils || 0;
     await registerDropCode(env, code, tier, entries, {
       source: 'giveaway-monthly-win',
       lockedTo: winner.userId,

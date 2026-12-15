@@ -35,7 +35,7 @@ globalThis.Date = class extends RealDate {
 };
 
 import * as phamilyTime from '../../functions/api/phamily-time.js';
-import { ledgerKey } from '../../functions/api/giveaway-entries.js';
+import { sigilKey } from '../../functions/api/sigils.js';
 import { monthKey } from '../../functions/api/season-time.js';
 import { recordStream, recordCheckin, getCheckinStats, STREAK_TIERS } from '../../functions/api/checkin-rewards.js';
 
@@ -100,8 +100,8 @@ const userData = (env, userId, month = MK) => {
   return raw ? JSON.parse(raw) : null;
 };
 const ledgerEntries = (env, userId) => {
-  const raw = env._store.get(ledgerKey(userId, MK));
-  return raw ? JSON.parse(raw).entries : 0;
+  const raw = env._store.get(sigilKey(userId));
+  return raw ? JSON.parse(raw).balance : 0;
 };
 const inventory = (env, userId) => {
   const raw = env._store.get(`inv_${userId}`);
