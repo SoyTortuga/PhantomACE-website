@@ -70,9 +70,9 @@ check('prev milestones are last month\'s',
 /* The themed month really is shown — a smoke test that the endpoint serves the
    skinned table, not a base one. */
 check('current shows the October card back', data.current.follower
-  .find(r => r.level === 10 && r.type === 'cardback').name, 'Cobweb Card Back');
+  .find(r => r.level === 85 && r.type === 'skull-skin').name, 'Bonewhite Skull');
 check('prev shows September\'s card back', data.prev.follower
-  .find(r => r.level === 10 && r.type === 'cardback').name, 'Basic Card Back');
+  .find(r => r.level === 85 && r.type === 'skull-skin').name, 'Skull Skin');
 
 /* byKey is a Map; it must not have been serialised (it would be {}). */
 ok('no byKey leaks into the response',

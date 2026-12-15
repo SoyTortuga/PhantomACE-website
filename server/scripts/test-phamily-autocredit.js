@@ -221,13 +221,21 @@ check('the test clock is in October', MK, '2026-10');
 
   await post(env, 'viewer', { action: 'heartbeat' });
   check('the heartbeat granted no inventory items (giveaway only)', inventory(env, USERS.viewer.user_id).items.length, 0);
-  /* Giveaway entries were still credited: follower 2/5/8 = 6. */
-  check('while still crediting the giveaway entries', ledgerEntries(env, USERS.viewer.user_id), 6);
+  /* Sigils are credited without a claim: follower 2/5/8 = 6, plus level 10,
+     which used to be a card back and now pays 2 as well = 8. */
+  check('while still crediting the Sigils', ledgerEntries(env, USERS.viewer.user_id), 8);
 
-  const claim = await post(env, 'viewer', { action: 'claim-reward', rewardKey: '10_follower_cardback_common' });
-  check('the cardback still has to be claimed', claim.status, 200);
+  /* A reward that is NOT Sigils still waits to be claimed by hand. The bingo
+     card at 65 stands in for the card back that used to make this point. */
+  seedUser(env, USERS.viewer.user_id, { level: 65 });
+  await post(env, 'viewer', { action: 'heartbeat' });
+  check('an item reward is not auto-granted',
+    inventory(env, USERS.viewer.user_id).items.filter(i => i.type === 'bonus-card').length, 0);
+
+  const claim = await post(env, 'viewer', { action: 'claim-reward', rewardKey: '65_follower_bingo_rare' });
+  check('it still has to be claimed', claim.status, 200);
   check('and only then lands in the inventory',
-    inventory(env, USERS.viewer.user_id).items.filter(i => i.type === 'cardback').length, 1);
+    inventory(env, USERS.viewer.user_id).items.filter(i => i.type === 'bonus-card').length, 1);
 }
 
 /* ══ E — STREAK BONUSES: pay once at 3/5/10 per run; a reset streak re-earns ══

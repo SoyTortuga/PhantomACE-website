@@ -74,26 +74,17 @@ const MILESTONE_INTERVAL = 15;
    three maps AND in SEASON_THEMES below. */
 const FOLLOWER_THEMES = {
   '2026-10': {
-    '10_cardback_common': { name:'Cobweb Card Back', desc:'A cobweb-laced card back for Memory Match' },
-    '22_emote_uncommon':  { name:'Spooky Emote Pack', desc:'A spooky emote set for Memory Match' },
-    '55_cardback_rare':   { name:'Bat Card Back', desc:'A bat-swarm card back for Memory Match' },
     '85_skull-skin_rare': { cosmeticId:'bonewhite', name:'Bonewhite Skull', desc:'The Bonewhite Skull theme for Skull Clicker' },
     '95_dice_rare':       { cosmeticId:'ash', name:'Ashen Dice', desc:'Ashen-grey dice for Mana Clash' },
   },
   '2026-11': {
-    '10_cardback_common': { name:'Withered Wheat Card Back', desc:'A withered-wheat card back for Memory Match' },
-    '22_emote_uncommon':  { name:'Barrow Emote Pack', desc:'A barrow-dug emote set for Memory Match' },
-    '55_cardback_rare':   { name:'Carrion Crow Card Back', desc:'A carrion-crow card back for Memory Match' },
     '85_skull-skin_rare': { cosmeticId:'hollowmoon', name:'Hollow Moon Skull', desc:'The Hollow Moon Skull theme for Skull Clicker' },
     '95_dice_rare':       { cosmeticId:'withered', name:'Withered Wheat Dice', desc:'Withered-wheat dice for Mana Clash' },
   },
 };
 const PHAMILY_THEMES = {
   '2026-10': {
-    '10_cardback_uncommon': { name:'Crypt Card Back', desc:'A crypt-carved card back for Memory Match' },
-    '22_emote_uncommon':    { name:'Haunted Emote Pack', desc:'A haunted emote set for Memory Match' },
     '48_dice_rare':         { cosmeticId:'slate', name:'Graveslate Dice', desc:'Graveslate dice for Mana Clash' },
-    '55_cardback_rare':     { name:'Ghost Card Back', desc:'A ghostly card back for Memory Match' },
     '65_skull-skin_rare':   { cosmeticId:'graveash', name:'Graveash Skull', desc:'The Graveash Skull theme for Skull Clicker' },
     '85_click-effect_rare': { cosmeticId:'wraith', name:'Wraith Wisp', desc:'The Wraith Wisp click effect for Skull Clicker' },
     '95_dice_rare':         { cosmeticId:'pitch', name:'Pitch Black Dice', desc:'Pitch-black dice for Mana Clash' },
@@ -101,10 +92,7 @@ const PHAMILY_THEMES = {
     '130_dice_mythic':      { cosmeticId:'ember', name:'Ember Dice', desc:'Ember-lit dice for Mana Clash' },
   },
   '2026-11': {
-    '10_cardback_uncommon': { name:'Bone Sickle Card Back', desc:'A bone-sickle card back for Memory Match' },
-    '22_emote_uncommon':    { name:'Harvest Emote Pack', desc:'A harvest emote set for Memory Match' },
     '48_dice_rare':         { cosmeticId:'chaff', name:'Chaff & Husk Dice', desc:'Chaff-and-husk dice for Mana Clash' },
-    '55_cardback_rare':     { name:'Hollow Moon Card Back', desc:'A hollow-moon card back for Memory Match' },
     '65_skull-skin_rare':   { cosmeticId:'chaff', name:'Chaff Field Skull', desc:'The Chaff Field Skull theme for Skull Clicker' },
     '85_click-effect_rare': { cosmeticId:'bonesickle', name:'Bone Sickle Slash', desc:'The Bone Sickle Slash click effect for Skull Clicker' },
     '95_dice_rare':         { cosmeticId:'crowfeather', name:'Crowfeather Dice', desc:'Crowfeather dice for Mana Clash' },
@@ -229,12 +217,17 @@ function defineFollowerRewards(mk) {
     r.push({ level:lvl, rarity, type:'giveaway', icon:REWARD_ICONS.giveaway,
       name:`Sigils`, desc:`+${sigils[rarity]} Sigils, spendable on cosmetics` });
   }
-  r.push({ level:10, rarity:'common', type:'cardback', icon:REWARD_ICONS.cardback,
-    name:'Basic Card Back', desc:'A simple card back for Memory Match' });
-  r.push({ level:22, rarity:'uncommon', type:'emote', icon:REWARD_ICONS.emote,
-    name:'Emote Pack', desc:'Bonus emote set for Memory Match' });
-  r.push({ level:55, rarity:'rare', type:'cardback', icon:REWARD_ICONS.cardback,
-    name:'Rare Card Back', desc:'An exclusive card back for Memory Match' });
+  /* These three carried Memory Match card backs and emote packs until the
+     game was retired. They pay Sigils at the rarity they already had, so a
+     level-55 rare here is worth exactly what every other rare on the pass is
+     worth. Neither track's giveawayLevels holds 10, 22 or 55, so no key
+     collides. */
+  r.push({ level:10, rarity:'common', type:'giveaway', icon:REWARD_ICONS.giveaway,
+    name:'Sigils', desc:`+${sigils.common} Sigils, spendable on cosmetics` });
+  r.push({ level:22, rarity:'uncommon', type:'giveaway', icon:REWARD_ICONS.giveaway,
+    name:'Sigils', desc:`+${sigils.uncommon} Sigils, spendable on cosmetics` });
+  r.push({ level:55, rarity:'rare', type:'giveaway', icon:REWARD_ICONS.giveaway,
+    name:'Sigils', desc:`+${sigils.rare} Sigils, spendable on cosmetics` });
   r.push({ level:65, rarity:'rare', type:'bingo', icon:REWARD_ICONS.bingo,
     name:'Bonus Bingo Card', desc:'An extra bingo card for Commander Bingo' });
   r.push({ level:85, rarity:'rare', type:'skull-skin', icon:REWARD_ICONS.cosmetic,
@@ -288,10 +281,11 @@ function definePhamilyRewards(mk) {
     name:'Common Egg', desc:'A Dino Park egg — hatch a random common dinosaur' });
   r.push({ level:18, rarity:'uncommon', type:'egg', icon:REWARD_ICONS.egg,
     name:'Uncommon Egg', desc:'A Dino Park egg — hatch a random uncommon dinosaur' });
-  r.push({ level:10, rarity:'uncommon', type:'cardback', icon:REWARD_ICONS.cardback,
-    name:'Phamily Card Back', desc:'An exclusive card back for Memory Match' });
-  r.push({ level:22, rarity:'uncommon', type:'emote', icon:REWARD_ICONS.emote,
-    name:'Premium Emote Pack', desc:'Exclusive emote set for Memory Match' });
+  /* Retired with Memory Match - see the follower track above. */
+  r.push({ level:10, rarity:'uncommon', type:'giveaway', icon:REWARD_ICONS.giveaway,
+    name:'Sigils', desc:`+${sigils.uncommon} Sigils, spendable on cosmetics` });
+  r.push({ level:22, rarity:'uncommon', type:'giveaway', icon:REWARD_ICONS.giveaway,
+    name:'Sigils', desc:`+${sigils.uncommon} Sigils, spendable on cosmetics` });
   r.push({ level:28, rarity:'uncommon', type:'bingo', icon:REWARD_ICONS.bingo,
     name:'Bonus Bingo Card', desc:'An extra bingo card for Commander Bingo' });
   r.push({ level:36, rarity:'rare', type:'egg', icon:REWARD_ICONS.egg,
@@ -301,8 +295,8 @@ function definePhamilyRewards(mk) {
   r.push({ level:48, rarity:'rare', type:'dice', icon:REWARD_ICONS.dice,
     cosmeticId:'phyrexian',
     name:'Phyrexian Dice', desc:'Phyrexian mana symbols for Mana Clash' });
-  r.push({ level:55, rarity:'rare', type:'cardback', icon:REWARD_ICONS.cardback,
-    name:'Legendary Card Back', desc:'A rare card back for Memory Match' });
+  r.push({ level:55, rarity:'rare', type:'giveaway', icon:REWARD_ICONS.giveaway,
+    name:'Sigils', desc:`+${sigils.rare} Sigils, spendable on cosmetics` });
   r.push({ level:65, rarity:'rare', type:'skull-skin', icon:REWARD_ICONS.cosmetic,
     cosmeticId:'void',
     name:'Dark Altar Skin', desc:'The Void Skull theme for Skull Clicker' });

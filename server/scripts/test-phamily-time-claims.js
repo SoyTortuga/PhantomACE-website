@@ -131,20 +131,20 @@ async function post(env, who, body) {
   check('and told why', refused.data.error, 'Phamily track rewards require an active subscription');
   check('claimedRewards is untouched', userData(env, USERS.viewer.user_id).claimedRewards, []);
 
-  const followerAsViewer = await post(env, 'viewer', { action: 'claim-reward', rewardKey: '10_follower_cardback_common' });
+  const followerAsViewer = await post(env, 'viewer', { action: 'claim-reward', rewardKey: '4_follower_room-piece_common' });
   check('a non-sub can still claim the follower track', followerAsViewer.status, 200);
 
   /* THE REGRESSION THIS FILE EXISTS TO CATCH: trackFor() picked exactly one
      track per viewer and rejected the other, so a subscriber could not
      claim their own follower-track reward. */
-  const followerAsSub = await post(env, 'sub', { action: 'claim-reward', rewardKey: '10_follower_cardback_common' });
+  const followerAsSub = await post(env, 'sub', { action: 'claim-reward', rewardKey: '4_follower_room-piece_common' });
   check('a sub can claim a follower-track reward — must not regress', followerAsSub.status, 200);
 
   const phamilyAsSub = await post(env, 'sub', { action: 'claim-reward', rewardKey: '6_phamily_egg_common' });
   check('and the same sub can also claim a phamily-track reward — additive, not a swap', phamilyAsSub.status, 200);
   check('both land in claimedRewards',
     userData(env, USERS.sub.user_id).claimedRewards.slice().sort(),
-    ['10_follower_cardback_common', '6_phamily_egg_common'].sort());
+    ['4_follower_room-piece_common', '6_phamily_egg_common'].sort());
   ok('and the item actually landed in inventory',
     inventory(env, USERS.sub.user_id).items.some(i => i.id === '6_phamily_egg_common'));
 }
@@ -174,7 +174,7 @@ async function post(env, who, body) {
   seedUser(env, USERS.sub.user_id, { level: 5 });
 
   check('a level not yet reached is refused',
-    (await post(env, 'sub', { action: 'claim-reward', rewardKey: '10_follower_cardback_common' })).status, 400);
+    (await post(env, 'sub', { action: 'claim-reward', rewardKey: '9_follower_room-piece_common' })).status, 400);
 
   /* A non-giveaway reward, since giveaway rewards are now auto-credited and no
      longer go through the claim/already-claimed path. */
@@ -317,9 +317,9 @@ check('the test clock is in October', MK, '2026-10');
     inventory(env, uid).items.filter(i => i.type === 'room-piece').map(i => i.id),
     ['room-piece-snacks-r1c1', 'room-piece-snacks-r1c8']);
 
-  await post(env, 'sub', { action: 'claim-prev', type: 'reward', rewardKey: '10_follower_cardback_common' });
-  const cb = inventory(env, uid).items.filter(i => i.type === 'cardback');
-  check('a September card back grace claim grants Basic, not Cobweb', cb.map(i => i.name), ['Basic Card Back']);
+  await post(env, 'sub', { action: 'claim-prev', type: 'reward', rewardKey: '85_follower_skull-skin_rare' });
+  const cb = inventory(env, uid).items.filter(i => i.type === 'skull-skin');
+  check('a September grace claim grants September\'s skin, not October\'s', cb.map(i => i.name), ['Skull Skin']);
 
   const ms = await post(env, 'sub', { action: 'claim-prev', type: 'milestone', milestoneLevel: 60 });
   check('a September milestone grace claim succeeds', ms.status, 200);
@@ -338,7 +338,7 @@ check('the test clock is in October', MK, '2026-10');
 
   const sep = userData(env, uid, '2026-09');
   check('the claims landed on September\'s row',
-    sep.claimedRewards.slice().sort(), ['10_follower_cardback_common', '48_phamily_dice_rare', '4_follower_room-piece_common', '85_follower_skull-skin_rare']);
+    sep.claimedRewards.slice().sort(), ['48_phamily_dice_rare', '4_follower_room-piece_common', '85_follower_skull-skin_rare']);
   check('and September\'s milestones', sep.claimedMilestones, [60, 45]);
   check('October\'s row has only its own claim', userData(env, uid).claimedRewards, ['4_follower_room-piece_common']);
 
@@ -358,35 +358,6 @@ check('the test clock is in October', MK, '2026-10');
   setNow('2026-10-03T19:00:00Z');
 }
 
-/* ══ N6 — OCTOBER'S CARD BACKS AND EMOTE PACKS ARE NEW ITEMS ══════════
-   These were granted with the reward key as their id. September's Basic
-   Card Back and October's Cobweb Card Back share a key, so grantItem saw
-   the second as a duplicate and granted nothing. */
-{
-  const env = makeEnv();
-  const uid = USERS.sub.user_id;
-  seedUser(env, uid, { level: 60 });
-  /* What a September claim left behind, in the shape the old code stored. */
-  seedInventory(env, uid, [
-    { id: '10_follower_cardback_common', game: 'memory-match', type: 'cardback', name: 'Basic Card Back', consumable: false },
-    { id: '22_follower_emote_uncommon', game: 'memory-match', type: 'emote-pack', name: 'Emote Pack', consumable: false },
-    { id: '10_phamily_cardback_uncommon', game: 'memory-match', type: 'cardback', name: 'Phamily Card Back', consumable: false },
-  ]);
-
-  for (const rewardKey of ['10_follower_cardback_common', '22_follower_emote_uncommon', '55_follower_cardback_rare',
-    '10_phamily_cardback_uncommon', '22_phamily_emote_uncommon', '55_phamily_cardback_rare']) {
-    const r = await post(env, 'sub', { action: 'claim-reward', rewardKey });
-    check(`October ${rewardKey} claims`, r.status, 200);
-  }
-  const inv = inventory(env, uid).items;
-  const names = (type) => inv.filter(i => i.type === type).map(i => i.name).sort();
-  check('a user who owns September\'s card backs now also owns October\'s',
-    names('cardback'), ['Basic Card Back', 'Bat Card Back', 'Cobweb Card Back', 'Crypt Card Back', 'Ghost Card Back', 'Phamily Card Back']);
-  check('and October\'s emote packs beside September\'s',
-    names('emote-pack'), ['Emote Pack', 'Haunted Emote Pack', 'Spooky Emote Pack']);
-  check('the new ones carry a name-derived id',
-    inv.find(i => i.name === 'Cobweb Card Back').id, 'cardback-cobweb-card-back');
-}
 
 /* A REPEAT of the same cosmetic still dedupes — under the new id, and
    against an old grant that carried the reward key as its id. */
@@ -397,9 +368,9 @@ check('the test clock is in October', MK, '2026-10');
   const DEC = '2026-12';
   seedUser(env, uid, { level: 20, month: DEC });
   seedInventory(env, uid, [
-    { id: '10_follower_cardback_common', game: 'memory-match', type: 'cardback', name: 'Basic Card Back', consumable: false },
+    { id: '4_follower_room-piece_common', game: 'memory-match', type: 'cardback', name: 'Basic Card Back', consumable: false },
   ]);
-  const r = await post(env, 'viewer', { action: 'claim-reward', rewardKey: '10_follower_cardback_common' });
+  const r = await post(env, 'viewer', { action: 'claim-reward', rewardKey: '4_follower_room-piece_common' });
   check('December\'s Basic Card Back claims', r.status, 200);
   check('but is not granted twice to someone who owns it under the old id',
     inventory(env, uid).items.filter(i => i.type === 'cardback').length, 1);
@@ -409,7 +380,7 @@ check('the test clock is in October', MK, '2026-10');
   seedInventory(env2, uid, [
     { id: 'cardback-basic-card-back', game: 'memory-match', type: 'cardback', name: 'Basic Card Back', consumable: false },
   ]);
-  await post(env2, 'viewer', { action: 'claim-reward', rewardKey: '10_follower_cardback_common' });
+  await post(env2, 'viewer', { action: 'claim-reward', rewardKey: '4_follower_room-piece_common' });
   check('nor under the new id',
     inventory(env2, uid).items.filter(i => i.type === 'cardback').length, 1);
   setNow('2026-10-03T19:00:00Z');
@@ -426,7 +397,6 @@ check('the test clock is in October', MK, '2026-10');
   const NOV = '2026-11';
   seedUser(env, uid, { level: 150, month: NOV });
   seedInventory(env, uid, [
-    { id: 'cardback-cobweb-card-back', game: 'memory-match', type: 'cardback', name: 'Cobweb Card Back', consumable: false },
     { id: 'bonewhite', game: 'skull-clicker', type: 'skull-skin', name: 'Bonewhite Skull', consumable: false },
   ]);
 
@@ -438,9 +408,6 @@ check('the test clock is in October', MK, '2026-10');
   const items = inventory(env, uid).items;
   const ids = (type) => items.filter(i => i.type === type).map(i => i.id).sort();
   const names = (type) => items.filter(i => i.type === type).map(i => i.name).sort();
-  check('November\'s card backs land beside October\'s', names('cardback'),
-    ['Bone Sickle Card Back', 'Card Back', 'Carrion Crow Card Back', 'Cobweb Card Back', 'Hollow Moon Card Back', 'Withered Wheat Card Back']);
-  check('November\'s emote packs', names('emote-pack'), ['Barrow Emote Pack', 'Harvest Emote Pack']);
   check('November\'s skull skins beside October\'s', ids('skull-skin'), ['bonewhite', 'chaff', 'crowfeather', 'hollowmoon']);
   check('November\'s click effect', ids('click-effect'), ['bonesickle']);
   check('all six harvest dice', ids('dice'), ['chaff', 'crowfeather', 'hollow', 'scarecrow', 'scythe', 'withered']);

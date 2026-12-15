@@ -28,28 +28,9 @@ const grants = (p) => p.grants.map(g => `${g.part}:${g.item.type}:${g.item.id}`)
 
 check('October starts at midnight Pacific', new Date(OCT_START).toISOString(), '2026-10-01T07:00:00.000Z');
 
-/* ── (a) October card back deduped away by a September one ───────────── */
-{
-  const p = planUser({
-    sep: row(['10_follower_cardback_common']),
-    oct: row(['10_follower_cardback_common', '22_follower_emote_uncommon']),
-    items: [
-      it('cardback', '10_follower_cardback_common', 'Basic Card Back', SEPT_TIME),
-      it('emote-pack', '22_follower_emote_uncommon', 'Emote Pack', SEPT_TIME),
-    ],
-  });
-  check('(a) owes October\'s card back and emote pack', grants(p).sort(),
-    ['a:cardback:cardback-cobweb-card-back', 'a:emote-pack:emote-pack-spooky-emote-pack']);
-  check('and nothing unattributed', p.unattributed, []);
-}
-{
-  const p = planUser({
-    sep: null,
-    oct: row(['10_follower_cardback_common']),
-    items: [it('cardback', '10_follower_cardback_common', 'Cobweb Card Back', OCT_TIME)],
-  });
-  check('(a) refuses: October\'s card back already landed under the old id', grants(p), []);
-}
+/* The two card-back cases that stood here are gone with Memory Match: the
+   repair no longer has a cardback or emote branch, because granting one
+   now would put an item for a deleted game into somebody's inventory. */
 
 /* ── (b) confirmed: September skull skin grace-claimed, October not claimed */
 {
@@ -99,16 +80,6 @@ check('October starts at midnight Pacific', new Date(OCT_START).toISOString(), '
   check('(b) nothing without evidence — not this bug', [grants(p), p.unattributed], [[], []]);
 }
 
-/* ── (b) card backs: the old id-K item bearing October's name ─────────── */
-{
-  const p = planUser({
-    sep: row(['10_follower_cardback_common']),
-    oct: row(['10_follower_cardback_common']),
-    items: [it('cardback', '10_follower_cardback_common', 'Cobweb Card Back', OCT_TIME)],
-  });
-  check('(b) a key-id card back named Cobweb proves the grace claim, even with October claimed',
-    grants(p), ['b:cardback:cardback-basic-card-back']);
-}
 {
   const p = planUser({
     sep: row(['10_follower_cardback_common']),

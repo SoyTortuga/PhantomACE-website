@@ -153,8 +153,8 @@ check('nextMonthOf rolls a December into the next year', nextMonthOf('2026-12'),
   check('next milestones are the canonical next-month ones',
     data.next.milestones, shape(R.rewardTablesFor(NEXT)).milestones);
   /* November is itself a themed month, so the preview really is skinned. */
-  check('next shows November\'s themed card back', data.next.follower
-    .find(r => r.level === 10 && r.type === 'cardback').name, 'Withered Wheat Card Back');
+  check('next shows November\'s themed skull skin', data.next.follower
+    .find(r => r.level === 85 && r.type === 'skull-skin').name, 'Hollow Moon Skull');
   ok('no byKey leaks into next', !('byKey' in data.next));
 }
 
@@ -222,24 +222,25 @@ check('nextMonthOf rolls a December into the next year', nextMonthOf('2026-12'),
    same economy, and that is the thing worth checking. */
 const { SIGILS_BY_RARITY: ENTRIES_BY_RARITY } = await import('../../functions/api/sigils.js');
 
-/* The follower level-10 card back: a non-giveaway cosmetic, common (2 entries),
-   keyed by the item NAME it is granted under. */
-const CARDBACK_KEY = '10_follower_cardback_common';
+/* The follower level-4 room piece: a non-giveaway cosmetic, common (2 Sigils),
+   granted under an id derived from its cosmeticId. It took over this role from
+   the level-10 card back when Memory Match was retired. */
+const CARDBACK_KEY = '4_follower_room-piece_common';
 const cardbackReward = R.findReward(CARDBACK_KEY, MK);
-const cardbackItemId = R.nameKeyedItemId('cardback', cardbackReward.name);
+const cardbackItemId = `room-piece-${cardbackReward.cosmeticId}`;
 
 /* ── P4a — a cosmetic the viewer ALREADY owns credits entries once ───────── */
 {
   const env = makeEnv();
   seedUser(env, USERS.viewer.user_id, { level: 10 });
-  /* Pre-own the exact card back this claim would grant. */
-  seedItem(env, USERS.viewer.user_id, { id: cardbackItemId, type: 'cardback', name: cardbackReward.name, consumable: false });
+  /* Pre-own the exact room piece this claim would grant. */
+  seedItem(env, USERS.viewer.user_id, { id: cardbackItemId, type: 'room-piece', name: cardbackReward.name, consumable: false });
 
   const claim = await post(env, 'viewer', { action: 'claim-reward', rewardKey: CARDBACK_KEY });
   check('the duplicate-cosmetic claim answers 200', claim.status, 200);
   check('a common duplicate credits 2 entries', ledgerEntries(env, USERS.viewer.user_id), ENTRIES_BY_RARITY.common);
-  check('no second card back was added to the inventory',
-    inventory(env, USERS.viewer.user_id).items.filter(i => i.type === 'cardback').length, 1);
+  check('no second room piece was added to the inventory',
+    inventory(env, USERS.viewer.user_id).items.filter(i => i.type === 'room-piece').length, 1);
   check('the key is recorded as claimed', userData(env, USERS.viewer.user_id).claimedRewards, [CARDBACK_KEY]);
 
   /* The ledger history labels it as a duplicate conversion. */
@@ -260,8 +261,8 @@ const cardbackItemId = R.nameKeyedItemId('cardback', cardbackReward.name);
 
   const claim = await post(env, 'viewer', { action: 'claim-reward', rewardKey: CARDBACK_KEY });
   check('the first-time claim answers 200', claim.status, 200);
-  check('the card back lands in the inventory',
-    inventory(env, USERS.viewer.user_id).items.filter(i => i.type === 'cardback').length, 1);
+  check('the room piece lands in the inventory',
+    inventory(env, USERS.viewer.user_id).items.filter(i => i.type === 'room-piece').length, 1);
   check('and NO entries were credited (no duplicate conversion)', ledgerEntries(env, USERS.viewer.user_id), 0);
 }
 

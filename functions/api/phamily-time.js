@@ -518,13 +518,6 @@ const REWARD_ITEM_MAP = {
     return { game:'dino-park', type:'egg', consumable:true, quantity:1,
       meta: { rarity, guaranteed, mutant } };
   },
-  /* Memory Match knows these by NAME, and the id used to be the reward key
-     — the same every month — so a themed month's card back deduped against
-     the base month's and was never granted. See nameKeyedItemId. */
-  cardback: (rarity, name) =>
-    ({ id: nameKeyedItemId('cardback', name), game:'memory-match', type:'cardback', consumable:false }),
-  emote: (rarity, name) =>
-    ({ id: nameKeyedItemId('emote-pack', name), game:'memory-match', type:'emote-pack', consumable:false }),
   bingo: (rarity, name) => {
     const isWildcard = name.toLowerCase().includes('wildcard');
     return { game:'commander-bingo', type: isWildcard ? 'wildcard' : 'bonus-card', consumable:true, quantity:1 };

@@ -147,13 +147,13 @@ const BASE_MONTHS = ['2026-08', '2026-09', '2026-12', '2027-03'];
    September key was looked up in October's table. */
 {
   check('a September key resolves to September content',
-    R.findReward('10_follower_cardback_common', '2026-09').name, 'Basic Card Back');
+    R.findReward('85_follower_skull-skin_rare', '2026-09').name, 'Skull Skin');
   check('the same key in October is October content',
-    R.findReward('10_follower_cardback_common', '2026-10').name, 'Cobweb Card Back');
+    R.findReward('85_follower_skull-skin_rare', '2026-10').name, 'Bonewhite Skull');
   check('November\'s is November\'s',
-    R.findReward('10_follower_cardback_common', '2026-11').name, 'Withered Wheat Card Back');
+    R.findReward('85_follower_skull-skin_rare', '2026-11').name, 'Hollow Moon Skull');
   check('and in December it is back to base',
-    R.findReward('10_follower_cardback_common', '2026-12').name, 'Basic Card Back');
+    R.findReward('85_follower_skull-skin_rare', '2026-12').name, 'Skull Skin');
   check('a September skull skin is September\'s cosmetic',
     R.findReward('85_follower_skull-skin_rare', '2026-09').cosmeticId, 'blood');
   check('October\'s is October\'s', R.findReward('85_follower_skull-skin_rare', '2026-10').cosmeticId, 'bonewhite');
@@ -165,24 +165,24 @@ const BASE_MONTHS = ['2026-08', '2026-09', '2026-12', '2027-03'];
   const sepBanner = R.findMilestone(45, '2026-09').bonusItems.find(b => b.type === 'banner');
   check('and a September banner carries no theme', sepBanner.meta, undefined);
   check('earnedRewards follows the month it is given',
-    R.earnedRewards('follower', 10, '2026-10').find(r => r.type === 'cardback').name, 'Cobweb Card Back');
+    R.earnedRewards('follower', 85, '2026-10').find(r => r.type === 'skull-skin').name, 'Bonewhite Skull');
   check('earnedMilestones too', R.earnedMilestones(15, '2026-09')[0].title, 'Initiate');
 
   /* The current-month exports are live views, not load-time snapshots. */
   setNow('2026-10-15T19:00:00Z');
   check('FOLLOWER_REWARDS in October is October',
-    R.FOLLOWER_REWARDS.find(r => r.level === 10 && r.type === 'cardback').name, 'Cobweb Card Back');
+    R.FOLLOWER_REWARDS.find(r => r.level === 85 && r.type === 'skull-skin').name, 'Bonewhite Skull');
   check('MILESTONES in October is October', R.MILESTONES[0].title, 'Trick-or-Treater');
   check('findReward with no month means the current month',
-    R.findReward('10_follower_cardback_common').name, 'Cobweb Card Back');
+    R.findReward('85_follower_skull-skin_rare').name, 'Bonewhite Skull');
   setNow('2026-11-02T19:00:00Z');
   check('the same running module in November is November',
-    R.FOLLOWER_REWARDS.find(r => r.level === 10 && r.type === 'cardback').name, 'Withered Wheat Card Back');
+    R.FOLLOWER_REWARDS.find(r => r.level === 85 && r.type === 'skull-skin').name, 'Hollow Moon Skull');
   check('MILESTONES in November is November', R.MILESTONES[0].title, 'Gleaner');
   setNow('2026-12-02T19:00:00Z');
   check('and in December is base', R.MILESTONES[0].title, 'Initiate');
   check('findReward with no month follows the clock',
-    R.findReward('10_follower_cardback_common').name, 'Basic Card Back');
+    R.findReward('85_follower_skull-skin_rare').name, 'Skull Skin');
   ok('the views still behave as arrays', Array.isArray(R.PHAMILY_REWARDS) && [...R.PHAMILY_REWARDS].length === R.PHAMILY_REWARDS.length);
   check('and survive JSON', JSON.stringify(R.MILESTONES), JSON.stringify(R.rewardTablesFor('2026-12').milestones));
   let threw = false;

@@ -100,13 +100,17 @@ export const OCT_START = monthEndsAt(new Date(Date.UTC(2026, 8, 15, 12)));
 const EVIDENCE_SOURCES = new Set(['phamily-time', 'repair-cosmetic-grants']);
 
 /* The item each reward type becomes. MUST match REWARD_ITEM_MAP in
-   functions/api/phamily-time.js (a route module, so not importable here). */
+   functions/api/phamily-time.js (a route module, so not importable here).
+
+   CARDBACK AND EMOTE ARE GONE from both maps. Memory Match was retired and
+   its pass slots now pay Sigils, so there is no card back left to repair -
+   granting one would drop an item for a deleted game into an inventory. Any
+   October claim of those two keys is simply left alone; the surviving types
+   below still repair exactly as before. */
 const ITEM_FOR = {
   'skull-skin': (r) => ({ id: r.cosmeticId, game: 'skull-clicker', type: 'skull-skin' }),
   'click-effect': (r) => ({ id: r.cosmeticId, game: 'skull-clicker', type: 'click-effect' }),
   dice: (r) => ({ id: r.cosmeticId, game: 'mana-clash', type: 'dice' }),
-  cardback: (r) => ({ id: nameKeyedItemId('cardback', r.name), game: 'memory-match', type: 'cardback' }),
-  emote: (r) => ({ id: nameKeyedItemId('emote-pack', r.name), game: 'memory-match', type: 'emote-pack' }),
   'room-piece': (r) => ({ id: `room-piece-${r.cosmeticId}`, game: 'profile', type: 'room-piece', meta: { piece: r.cosmeticId } }),
 };
 
