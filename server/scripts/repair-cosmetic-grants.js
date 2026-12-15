@@ -94,11 +94,17 @@ const LEGACY_TYPE = { dice: 'dice-pack' };
    that level, track and rarity with a cosmetic type; asserted in
    test-repair-cosmetic-grants.js rather than trusted. An orphan that
    became ambiguous would have to be left alone instead of guessed at. */
+/* ON THE HALVED SCALE, both sides. These are stored claims, and
+   migrate-pass-levels.js halves the level in every stored key — it cannot
+   tell a legacy key from a current one, and should not try. So a claim that
+   read `85_follower_cosmetic_rare` before the halving reads
+   `43_follower_cosmetic_rare` after it, and that is what has to be looked up
+   here. The right-hand side moved with the pass for the same reason. */
 export const LEGACY_KEYS = {
-  '85_follower_cosmetic_rare':   '85_follower_skull-skin_rare',
-  '65_phamily_cosmetic_rare':    '65_phamily_skull-skin_rare',
-  '85_phamily_cosmetic_rare':    '85_phamily_click-effect_rare',
-  '115_phamily_cosmetic_mythic': '115_phamily_skull-skin_mythic',
+  '43_follower_cosmetic_rare':  '43_follower_skull-skin_rare',
+  '33_phamily_cosmetic_rare':   '33_phamily_skull-skin_rare',
+  '43_phamily_cosmetic_rare':   '43_phamily_click-effect_rare',
+  '58_phamily_cosmetic_mythic': '58_phamily_skull-skin_mythic',
 };
 
 /** findReward, but it also answers for keys that have since been renamed.

@@ -20,7 +20,7 @@
    eggs and bingo/wildcard cards (consumed), and room slots (capacity, not art).
    ══════════════════════════════════════════════ */
 
-import { rewardTablesFor, nameKeyedItemId } from './phamily-rewards.js';
+import { rewardTablesFor, nameKeyedItemId, milestoneArtId, milestoneRarity } from './phamily-rewards.js';
 import { monthKey } from './season-time.js';
 
 /* Reward-table type -> stored inventory item type, where they differ
@@ -101,7 +101,7 @@ export function setForMonth(mk = monthKey()) {
 
   for (const m of t.milestones) {
     const rank = m.title;
-    const rarity = m.level >= 120 ? 'mythic' : m.level >= 60 ? 'rare' : 'uncommon';
+    const rarity = milestoneRarity(m.level);
     /* Every milestone grants a badge and a title (see phamily-time.js). */
     add(entryFrom({ type: 'badge', name: `${rank} Badge`, rarity, level: m.level, mk: month }, null, 'milestone'));
     add(entryFrom({ type: 'title', name: rank, rarity, level: m.level, mk: month }, null, 'milestone'));

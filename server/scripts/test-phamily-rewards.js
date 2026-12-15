@@ -123,9 +123,9 @@ const BASE_MONTHS = ['2026-08', '2026-09', '2026-12', '2027-03'];
   }
   check('three months of drip are authored', R.ROOM_DRIP_MONTHS, ['2026-09', '2026-10', '2026-11']);
   check('a September room-piece key resolves to September\'s piece',
-    R.findReward('4_follower_room-piece_common', '2026-09').cosmeticId, 'snacks-r1c1');
-  check('in October to October\'s', R.findReward('4_follower_room-piece_common', '2026-10').cosmeticId, 'snacks-r1c8');
-  check('and in November to November\'s', R.findReward('4_follower_room-piece_common', '2026-11').cosmeticId, 'snacks-r2c2');
+    R.findReward('2_follower_room-piece_common', '2026-09').cosmeticId, 'snacks-r1c1');
+  check('in October to October\'s', R.findReward('2_follower_room-piece_common', '2026-10').cosmeticId, 'snacks-r1c8');
+  check('and in November to November\'s', R.findReward('2_follower_room-piece_common', '2026-11').cosmeticId, 'snacks-r2c2');
 
   /* Every month's pieces must be real catalog pieces of a set nobody has
      by default, and no track may drip the same piece twice in one month.
@@ -147,42 +147,42 @@ const BASE_MONTHS = ['2026-08', '2026-09', '2026-12', '2027-03'];
    September key was looked up in October's table. */
 {
   check('a September key resolves to September content',
-    R.findReward('85_follower_skull-skin_rare', '2026-09').name, 'Skull Skin');
+    R.findReward('43_follower_skull-skin_rare', '2026-09').name, 'Skull Skin');
   check('the same key in October is October content',
-    R.findReward('85_follower_skull-skin_rare', '2026-10').name, 'Bonewhite Skull');
+    R.findReward('43_follower_skull-skin_rare', '2026-10').name, 'Bonewhite Skull');
   check('November\'s is November\'s',
-    R.findReward('85_follower_skull-skin_rare', '2026-11').name, 'Hollow Moon Skull');
+    R.findReward('43_follower_skull-skin_rare', '2026-11').name, 'Hollow Moon Skull');
   check('and in December it is back to base',
-    R.findReward('85_follower_skull-skin_rare', '2026-12').name, 'Skull Skin');
+    R.findReward('43_follower_skull-skin_rare', '2026-12').name, 'Skull Skin');
   check('a September skull skin is September\'s cosmetic',
-    R.findReward('85_follower_skull-skin_rare', '2026-09').cosmeticId, 'blood');
-  check('October\'s is October\'s', R.findReward('85_follower_skull-skin_rare', '2026-10').cosmeticId, 'bonewhite');
-  check('a September milestone has September\'s title', R.findMilestone(15, '2026-09').title, 'Initiate');
-  check('October\'s has October\'s', R.findMilestone(15, '2026-10').title, 'Trick-or-Treater');
-  check('November\'s has November\'s', R.findMilestone(15, '2026-11').title, 'Gleaner');
-  const sepDice = R.findMilestone(60, '2026-09').bonusItems.find(b => b.type === 'dice');
+    R.findReward('43_follower_skull-skin_rare', '2026-09').cosmeticId, 'blood');
+  check('October\'s is October\'s', R.findReward('43_follower_skull-skin_rare', '2026-10').cosmeticId, 'bonewhite');
+  check('a September milestone has September\'s title', R.findMilestone(8, '2026-09').title, 'Initiate');
+  check('October\'s has October\'s', R.findMilestone(8, '2026-10').title, 'Trick-or-Treater');
+  check('November\'s has November\'s', R.findMilestone(8, '2026-11').title, 'Gleaner');
+  const sepDice = R.findMilestone(30, '2026-09').bonusItems.find(b => b.type === 'dice');
   check('a September milestone bonus is September\'s dice', sepDice.cosmeticId, 'crimson');
-  const sepBanner = R.findMilestone(45, '2026-09').bonusItems.find(b => b.type === 'banner');
+  const sepBanner = R.findMilestone(23, '2026-09').bonusItems.find(b => b.type === 'banner');
   check('and a September banner carries no theme', sepBanner.meta, undefined);
   check('earnedRewards follows the month it is given',
-    R.earnedRewards('follower', 85, '2026-10').find(r => r.type === 'skull-skin').name, 'Bonewhite Skull');
+    R.earnedRewards('follower', 43, '2026-10').find(r => r.type === 'skull-skin').name, 'Bonewhite Skull');
   check('earnedMilestones too', R.earnedMilestones(15, '2026-09')[0].title, 'Initiate');
 
   /* The current-month exports are live views, not load-time snapshots. */
   setNow('2026-10-15T19:00:00Z');
   check('FOLLOWER_REWARDS in October is October',
-    R.FOLLOWER_REWARDS.find(r => r.level === 85 && r.type === 'skull-skin').name, 'Bonewhite Skull');
+    R.FOLLOWER_REWARDS.find(r => r.level === 43 && r.type === 'skull-skin').name, 'Bonewhite Skull');
   check('MILESTONES in October is October', R.MILESTONES[0].title, 'Trick-or-Treater');
   check('findReward with no month means the current month',
-    R.findReward('85_follower_skull-skin_rare').name, 'Bonewhite Skull');
+    R.findReward('43_follower_skull-skin_rare').name, 'Bonewhite Skull');
   setNow('2026-11-02T19:00:00Z');
   check('the same running module in November is November',
-    R.FOLLOWER_REWARDS.find(r => r.level === 85 && r.type === 'skull-skin').name, 'Hollow Moon Skull');
+    R.FOLLOWER_REWARDS.find(r => r.level === 43 && r.type === 'skull-skin').name, 'Hollow Moon Skull');
   check('MILESTONES in November is November', R.MILESTONES[0].title, 'Gleaner');
   setNow('2026-12-02T19:00:00Z');
   check('and in December is base', R.MILESTONES[0].title, 'Initiate');
   check('findReward with no month follows the clock',
-    R.findReward('85_follower_skull-skin_rare').name, 'Skull Skin');
+    R.findReward('43_follower_skull-skin_rare').name, 'Skull Skin');
   ok('the views still behave as arrays', Array.isArray(R.PHAMILY_REWARDS) && [...R.PHAMILY_REWARDS].length === R.PHAMILY_REWARDS.length);
   check('and survive JSON', JSON.stringify(R.MILESTONES), JSON.stringify(R.rewardTablesFor('2026-12').milestones));
   let threw = false;
@@ -255,15 +255,15 @@ const BASE_MONTHS = ['2026-08', '2026-09', '2026-12', '2027-03'];
   /* THE EXPLOIT. A level-2 follower giveaway exists at common; the same key
      at mythic does not, and inventing one must not grant 50 entries. */
   check('the same reward at a higher rarity does not exist',
-    R.findReward('2_follower_giveaway_mythic'), null);
+    R.findReward('1_follower_giveaway_mythic'), null);
   check('nor a type swapped for a richer one',
-    R.findReward('2_follower_egg_mythic'), null);
+    R.findReward('1_follower_egg_mythic'), null);
   check('nor a level nobody reaches', R.findReward('999_follower_giveaway_mythic'), null);
   check('nor an empty key', R.findReward(''), null);
   check('nor a made-up track', R.findReward('2_broadcaster_giveaway_common'), null);
 
-  check('a milestone resolves by level', R.findMilestone(15).level, 15);
-  check('a level between milestones does not', R.findMilestone(16), null);
+  check('a milestone resolves by level', R.findMilestone(8).level, 8);
+  check('a level between milestones does not', R.findMilestone(9), null);
 }
 
 /* ── Track selection follows subTier, not role ───────────────────────── */
@@ -278,21 +278,23 @@ const BASE_MONTHS = ['2026-08', '2026-09', '2026-12', '2027-03'];
 
 /* ── What is earned at a level ───────────────────────────────────────── */
 {
+  /* The halved pass starts at level 1, where the old one started at 2. */
   check('nothing at level 0', R.earnedRewards('follower', 0).length, 0);
-  check('nothing at level 1', R.earnedRewards('follower', 1).length, 0);
-  ok('something at level 2', R.earnedRewards('follower', 2).length > 0);
+  ok('something at level 1', R.earnedRewards('follower', 1).length > 0);
 
-  const at50 = R.earnedRewards('follower', 50);
+  const at25 = R.earnedRewards('follower', 25);
   check('everything earned is at or below the level',
-    at50.filter(r => r.level > 50).length, 0);
-  ok('and it is a real subset', at50.length < R.FOLLOWER_REWARDS.length);
+    at25.filter(r => r.level > 25).length, 0);
+  ok('and it is a real subset', at25.length < R.FOLLOWER_REWARDS.length);
 
   check('the whole track at max level',
-    R.earnedRewards('phamily', 150).length, R.PHAMILY_REWARDS.length);
+    R.earnedRewards('phamily', 75).length, R.PHAMILY_REWARDS.length);
 
-  check('no milestones before the first', R.earnedMilestones(14).length, 0);
-  check('one at fifteen', R.earnedMilestones(15).length, 1);
-  check('all ten at 150', R.earnedMilestones(150).length, 10);
+  /* The first milestone moved 15 -> 8 with everything else. */
+  check('no milestones before the first', R.earnedMilestones(7).length, 0);
+  check('one at the first rung', R.earnedMilestones(8).length, 1);
+  check('all ten at the cap', R.earnedMilestones(75).length, 10);
+  check('and still all ten above it', R.earnedMilestones(150).length, 10);
 }
 
 /* ── Every claim hands the mapper what it needs ──────────────────────

@@ -36,7 +36,11 @@ import { weekKey, monthKey, prevMonthOf } from './season-time.js';
    never expires; a quest row is only interesting for its own week, so it may. */
 const QUEST_TTL = 45 * 86400;
 const PT_TTL = 5184000;
-const MAX_LEVEL = 150;
+/* 75 since the pass was halved. A COPY of the cap in phamily-time.js:
+   quests credit watch minutes straight onto the pass row, so a stale value
+   here would let a quest push a level past the cap the pass enforces.
+   test-pass-levels.js pins them together. */
+const MAX_LEVEL = 75;
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {

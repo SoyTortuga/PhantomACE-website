@@ -22,7 +22,7 @@
    ══════════════════════════════════════════════ */
 
 import { setForMonth, collectionForMonth, setBadgeId } from './season-manifest.js';
-import { THEMED_MONTHS, ROOM_DRIP_MONTHS, themeKeyFor } from './phamily-rewards.js';
+import { THEMED_MONTHS, ROOM_DRIP_MONTHS, themeKeyFor, milestoneArtId } from './phamily-rewards.js';
 import { bannerVariant, bannerPath } from './cosmetics.js';
 import { monthKey } from './season-time.js';
 import { softRead } from './soft-read.js';
@@ -87,9 +87,13 @@ function seasonMonths() {
 function entryImage(entry, mk) {
   if (entry.type === 'badge' && entry.source === 'milestone') {
     const theme = themeKeyFor(mk);
+    /* By rung, matching the path phamily-time.js stamps into the badge it
+       grants. Two different answers here and there would show one image in
+       the grimoire and another on the badge itself. */
+    const art = milestoneArtId(entry.level);
     return theme
-      ? `/assets/badges/milestones/ms-${theme}-${entry.level}.png`
-      : `/assets/badges/milestones/ms-${entry.level}.png`;
+      ? `/assets/badges/milestones/ms-${theme}-${art}.png`
+      : `/assets/badges/milestones/ms-${art}.png`;
   }
   if (entry.type === 'banner') {
     return bannerPath(bannerVariant({ rarity: entry.rarity, theme: entry.theme }));

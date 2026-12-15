@@ -35,7 +35,7 @@ check('October starts at midnight Pacific', new Date(OCT_START).toISOString(), '
 /* ── (b) confirmed: September skull skin grace-claimed, October not claimed */
 {
   const p = planUser({
-    sep: row(['85_follower_skull-skin_rare']),
+    sep: row(['43_follower_skull-skin_rare']),
     oct: row([]),
     items: [it('skull-skin', 'bonewhite', 'Bonewhite Skull', OCT_TIME)],
   });
@@ -44,8 +44,8 @@ check('October starts at midnight Pacific', new Date(OCT_START).toISOString(), '
 }
 {
   const p = planUser({
-    sep: row(['85_follower_skull-skin_rare']),
-    oct: row(['85_follower_skull-skin_rare']),
+    sep: row(['43_follower_skull-skin_rare']),
+    oct: row(['43_follower_skull-skin_rare']),
     items: [it('skull-skin', 'bonewhite', 'Bonewhite Skull', OCT_TIME)],
   });
   check('(b) refuses to CONFIRM when October claimed the same key', grants(p), []);
@@ -53,7 +53,7 @@ check('October starts at midnight Pacific', new Date(OCT_START).toISOString(), '
 }
 {
   const p = planUser({
-    sep: row(['85_follower_skull-skin_rare']),
+    sep: row(['43_follower_skull-skin_rare']),
     oct: row([]),
     items: [it('skull-skin', 'bonewhite', 'Bonewhite Skull', SEPT_TIME)],
   });
@@ -61,7 +61,7 @@ check('October starts at midnight Pacific', new Date(OCT_START).toISOString(), '
 }
 {
   const p = planUser({
-    sep: row(['85_follower_skull-skin_rare']),
+    sep: row(['43_follower_skull-skin_rare']),
     oct: row([]),
     items: [it('skull-skin', 'bonewhite', 'Bonewhite Skull', OCT_TIME, 'item-code')],
   });
@@ -69,21 +69,21 @@ check('October starts at midnight Pacific', new Date(OCT_START).toISOString(), '
 }
 {
   const p = planUser({
-    sep: row(['85_follower_skull-skin_rare']),
+    sep: row(['43_follower_skull-skin_rare']),
     oct: row([]),
     items: [it('skull-skin', 'blood', 'Skull Skin', SEPT_TIME), it('skull-skin', 'bonewhite', 'Bonewhite Skull', OCT_TIME)],
   });
   check('(b) nothing when September\'s item is already owned', grants(p), []);
 }
 {
-  const p = planUser({ sep: row(['85_follower_skull-skin_rare']), oct: row([]), items: [] });
+  const p = planUser({ sep: row(['43_follower_skull-skin_rare']), oct: row([]), items: [] });
   check('(b) nothing without evidence — not this bug', [grants(p), p.unattributed], [[], []]);
 }
 
 {
   const p = planUser({
-    sep: row(['10_follower_cardback_common']),
-    oct: row(['10_follower_cardback_common']),
+    sep: row(['5_follower_cardback_common']),
+    oct: row(['5_follower_cardback_common']),
     items: [it('cardback', 'cardback-cobweb-card-back', 'Cobweb Card Back', OCT_TIME)],
   });
   check('(b) a NEW-id Cobweb proves nothing about September', grants(p), []);
@@ -95,7 +95,7 @@ check('October starts at midnight Pacific', new Date(OCT_START).toISOString(), '
 const piece = (id, grantedAt, source) => it('room-piece', `room-piece-${id}`, 'Room: Snacks', grantedAt, source, { meta: { piece: id } });
 {
   const p = planUser({
-    sep: row(['4_follower_room-piece_common']),
+    sep: row(['2_follower_room-piece_common']),
     oct: row([]),
     items: [piece('snacks-r1c8', OCT_TIME)],
   });
@@ -105,8 +105,8 @@ const piece = (id, grantedAt, source) => it('room-piece', `room-piece-${id}`, 'R
 }
 {
   const p = planUser({
-    sep: row(['4_follower_room-piece_common']),
-    oct: row(['4_follower_room-piece_common']),
+    sep: row(['2_follower_room-piece_common']),
+    oct: row(['2_follower_room-piece_common']),
     items: [piece('snacks-r1c8', OCT_TIME)],
   });
   check('(b) October claimed the same key: not confirmed', grants(p), []);
@@ -117,8 +117,8 @@ const piece = (id, grantedAt, source) => it('room-piece', `room-piece-${id}`, 'R
 }
 {
   const p = planUser({
-    sep: row(['4_follower_room-piece_common']),
-    oct: row(['3_phamily_room-piece_common']),
+    sep: row(['2_follower_room-piece_common']),
+    oct: row(['2_phamily_room-piece_common']),
     items: [piece('snacks-r1c8', OCT_TIME)],
   });
   check('(b) an October claim on the OTHER track that pays the same piece also explains it',
@@ -126,69 +126,69 @@ const piece = (id, grantedAt, source) => it('room-piece', `room-piece-${id}`, 'R
 }
 {
   const p = planUser({
-    sep: row(['4_follower_room-piece_common']),
+    sep: row(['2_follower_room-piece_common']),
     oct: row([]),
     items: [piece('snacks-r1c1', SEPT_TIME), piece('snacks-r1c8', OCT_TIME)],
   });
   check('(b) nothing when September\'s piece is owned', [grants(p), p.unattributed], [[], []]);
 }
 {
-  const p = planUser({ sep: row(['4_follower_room-piece_common']), oct: row([]), items: [piece('snacks-r1c8', SEPT_TIME)] });
+  const p = planUser({ sep: row(['2_follower_room-piece_common']), oct: row([]), items: [piece('snacks-r1c8', SEPT_TIME)] });
   check('(b) refuses an October piece granted before October', [grants(p), p.unattributed], [[], []]);
 }
 {
-  const p = planUser({ sep: row([]), oct: row(['4_follower_room-piece_common']), items: [piece('snacks-r1c1', OCT_TIME)] });
+  const p = planUser({ sep: row([]), oct: row(['2_follower_room-piece_common']), items: [piece('snacks-r1c1', OCT_TIME)] });
   check('(a) an October claim that paid September\'s piece is owed October\'s', grants(p), ['a:room-piece:room-piece-snacks-r1c8']);
 }
 
 /* ── (c) milestones ───────────────────────────────────────────────────── */
 {
   const p = planUser({
-    sep: row([], [60]),
+    sep: row([], [30]),
     oct: row([], []),
     items: [
-      it('title', 'ms_60_title_2026-09', 'Pumpkin Knight', OCT_TIME),
-      it('badge', 'ms_60_badge_2026-09', 'Pumpkin Knight Badge', OCT_TIME, 'phamily-time', { meta: { rank: 'Pumpkin Knight', milestoneLevel: 60 } }),
+      it('title', 'ms_30_title_2026-09', 'Pumpkin Knight', OCT_TIME),
+      it('badge', 'ms_30_badge_2026-09', 'Pumpkin Knight Badge', OCT_TIME, 'phamily-time', { meta: { rank: 'Pumpkin Knight', milestoneLevel: 30 } }),
       it('dice', 'blood', 'Bloodletter Dice', OCT_TIME),
     ],
   });
   check('(c) the September title and badge are renamed',
-    p.renames.map(r => `${r.id}:${r.to}`), ['ms_60_title_2026-09:Guardian', 'ms_60_badge_2026-09:Guardian Badge']);
+    p.renames.map(r => `${r.id}:${r.to}`), ['ms_30_title_2026-09:Guardian', 'ms_30_badge_2026-09:Guardian Badge']);
   check('(c) and Crimson dice are owed', grants(p), ['c:dice:crimson']);
 
   const inv = { items: JSON.parse(JSON.stringify([
-    it('title', 'ms_60_title_2026-09', 'Pumpkin Knight', OCT_TIME),
-    it('badge', 'ms_60_badge_2026-09', 'Pumpkin Knight Badge', OCT_TIME, 'phamily-time', { meta: { rank: 'Pumpkin Knight', milestoneLevel: 60 } }),
+    it('title', 'ms_30_title_2026-09', 'Pumpkin Knight', OCT_TIME),
+    it('badge', 'ms_30_badge_2026-09', 'Pumpkin Knight Badge', OCT_TIME, 'phamily-time', { meta: { rank: 'Pumpkin Knight', milestoneLevel: 30 } }),
     it('dice', 'blood', 'Bloodletter Dice', OCT_TIME),
   ])), equips: {} };
   const out = applyPlan(inv, p);
-  check('applied: title renamed', out.items.find(i => i.id === 'ms_60_title_2026-09').name, 'Guardian');
-  check('applied: badge rank corrected', out.items.find(i => i.id === 'ms_60_badge_2026-09').meta.rank, 'Guardian');
+  check('applied: title renamed', out.items.find(i => i.id === 'ms_30_title_2026-09').name, 'Guardian');
+  check('applied: badge rank corrected', out.items.find(i => i.id === 'ms_30_badge_2026-09').meta.rank, 'Guardian');
   ok('applied: crimson granted', out.items.some(i => i.type === 'dice' && i.id === 'crimson' && i.source === 'repair-october-pass'));
   check('applying again changes nothing', applyPlan(out, p), undefined);
 }
 {
   const p = planUser({
-    sep: row([], [15]),
+    sep: row([], [8]),
     oct: row([], []),
-    items: [it('title', 'ms_15_title_2026-09', 'Initiate', SEPT_TIME)],
+    items: [it('title', 'ms_8_title_2026-09', 'Initiate', SEPT_TIME)],
   });
   check('(c) a correctly-named September title is left alone', p.renames, []);
 }
 {
   const p = planUser({
-    sep: row([], [45]),
+    sep: row([], [23]),
     oct: row([], []),
-    items: [it('banner', 'ms_45_banner_2026-09', 'Profile Banner', OCT_TIME, 'phamily-time', { meta: { theme: 'halloween' } })],
+    items: [it('banner', 'ms_23_banner_2026-09', 'Profile Banner', OCT_TIME, 'phamily-time', { meta: { theme: 'halloween' } })],
   });
-  check('(c) a Halloween-themed September banner is reported, not changed', p.misthemed.map(m => m.id), ['ms_45_banner_2026-09']);
+  check('(c) a Halloween-themed September banner is reported, not changed', p.misthemed.map(m => m.id), ['ms_23_banner_2026-09']);
   check('and nothing is granted for it', grants(p), []);
 }
 
 /* ── apply never doubles ─────────────────────────────────────────────── */
 {
   const p = planUser({
-    sep: row(['85_follower_skull-skin_rare']),
+    sep: row(['43_follower_skull-skin_rare']),
     oct: row([]),
     items: [it('skull-skin', 'bonewhite', 'Bonewhite Skull', OCT_TIME)],
   });

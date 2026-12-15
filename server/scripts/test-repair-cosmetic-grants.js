@@ -90,7 +90,7 @@ const ok = (label, cond) => check(label, !!cond, true);
   ok('a real skull skin survives', !isBroken({ id: 'blood', type: 'skull-skin' }));
   ok('a room slot is not one of the four types, so it is never touched',
     !isBroken({ id: 'room-slot-2', type: 'room-slot' }));
-  ok('nor is a badge', !isBroken({ id: 'ms_60_badge_2026-09', type: 'badge' }));
+  ok('nor is a badge', !isBroken({ id: 'ms_30_badge_2026-09', type: 'badge' }));
   ok('nor a title with no meta', !isBroken({ id: 'title-guardian', type: 'title' }));
   ok('nor an egg', !isBroken({ id: 'egg_123', type: 'egg', quantity: 2 }));
   ok('nor a badge that happens to lack an id', !isBroken({ type: 'badge', name: 'Odd' }));
@@ -202,7 +202,7 @@ const ok = (label, cond) => check(label, !!cond, true);
   check('an unknown key is still unknown', resolveClaim('999_phamily_dice_mythic'), null);
   /* And a live key must not be diverted through the table. */
   ok('a current key resolves directly',
-     resolveClaim('48_phamily_dice_rare') === R.findReward('48_phamily_dice_rare'));
+     resolveClaim('12_phamily_dice_rare') === R.findReward('12_phamily_dice_rare'));
 }
 
 /* ── Report ──────────────────────────────────────────────────────────── */

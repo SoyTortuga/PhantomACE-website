@@ -5,7 +5,12 @@
 (function () {
   'use strict';
 
-  const MAX_LEVEL = 150;
+  /* 75 since the pass was halved for the reduced schedule. THIS IS A COPY:
+     the cap also lives in functions/api/phamily-time.js, which is the one
+     that actually clamps a level. They must agree, and test-pass-levels.js
+     asserts that they do - a stale copy here would cap a viewer's progress
+     at a number the server does not use. */
+  const MAX_LEVEL = 75;
   const GRACE_DAYS = 7;
 
   /* ── Reward Definitions ──────────────────────── */

@@ -310,6 +310,13 @@ export const SINGLETONS = {
      by it on the next run, so running the migration twice cannot double-pay.
      'none' - a marker that expired would re-open every month it recorded. */
   entries_conversion:    { table: 'singletons', expiry: 'none' },
+  /* Which months of the pass have had their claimed reward keys rewritten
+     onto the halved level scale. Written by
+     server/scripts/migrate-pass-levels.js and read by it on the next run, so
+     running the migration twice cannot halve an already-halved key and hand
+     back every reward in between. 'none' - a marker that expired would
+     re-open every month it recorded. */
+  pass_level_migration:  { table: 'singletons', expiry: 'none' },
   hype_train_active:     { table: 'singletons', expiry: 'real' },
   hype_train_site:       { table: 'singletons', expiry: 'real' },
   hype_train_drops:      { table: 'singletons', expiry: 'real' },

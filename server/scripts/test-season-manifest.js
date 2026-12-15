@@ -51,8 +51,8 @@ function main() {
   const titles = set.filter(e => e.type === 'title');
   check('10 milestone badges', badges.length, 10);
   check('10 milestone titles', titles.length, 10);
-  ok('badge id is month-stamped', set.some(e => e.type === 'badge' && e.itemId === `ms_15_badge_${MK}`));
-  ok('title id is month-stamped', set.some(e => e.type === 'title' && e.itemId === `ms_15_title_${MK}`));
+  ok('badge id is month-stamped', set.some(e => e.type === 'badge' && e.itemId === `ms_8_badge_${MK}`));
+  ok('title id is month-stamped', set.some(e => e.type === 'title' && e.itemId === `ms_8_title_${MK}`));
 
   /* ── pinned id schemes (mirror phamily-time REWARD_ITEM_MAP) ── */
   const aCardback = set.find(e => e.type === 'cardback');

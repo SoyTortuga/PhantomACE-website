@@ -7,7 +7,13 @@
    'moderator', so a moderator paying for Tier 1 silently got 1x instead of
    1.33x — the lookup fell through `|| 1` and nothing anywhere said so. */
 const BOOST_RATES = [1, 1.33, 1.67, 2];
-const MAX_LEVEL = 150;
+/* Halved for the reduced schedule. A level still costs one hour watched
+   and the sub boosts are untouched - there are simply half as many levels,
+   so the pass fits a schedule that is itself half the size. Every reward
+   level in phamily-rewards.js was halved with it, and the claimed keys
+   already in Postgres are rewritten by
+   server/scripts/migrate-pass-levels.js. */
+const MAX_LEVEL = 75;
 const GRACE_DAYS = 7;
 
 function inventoryKey(userId) { return `inv_${userId}`; }
@@ -77,7 +83,7 @@ function getSession(request) {
    viewer's watch minutes land in the same month (and same local day) as their
    giveaway entries. */
 import { monthKey, prevMonthOf, nextMonthOf, daysLeftInMonth, daysInMonth as seasonDaysInMonth, dayOfMonth } from './season-time.js';
-import { NAME_KEYED_ITEM_TYPES, nameKeyedItemId } from './phamily-rewards.js';
+import { NAME_KEYED_ITEM_TYPES, nameKeyedItemId, milestoneArtId, milestoneRarity } from './phamily-rewards.js';
 const prevMonthKey = prevMonthOf;
 const nextMonthKey = nextMonthOf;
 
@@ -825,13 +831,16 @@ async function handleClaimMilestone(env, session, mk, body) {
      missing-art glyph fallback at render stays intact, so this is safe even
      before every themed PNG has landed. */
   const badgeTheme = themeKeyFor(mk);
+  /* By rung, not by level — see milestoneArtId. The PNGs keep their old
+     names so badges already granted do not 404. */
+  const art = milestoneArtId(milestoneLevel);
   const badgeImage = badgeTheme
-    ? `/assets/badges/milestones/ms-${badgeTheme}-${milestoneLevel}.png`
-    : `/assets/badges/milestones/ms-${milestoneLevel}.png`;
+    ? `/assets/badges/milestones/ms-${badgeTheme}-${art}.png`
+    : `/assets/badges/milestones/ms-${art}.png`;
   await grantItem(env, session.user_id, {
     id: `ms_${milestoneLevel}_badge_${mk}`,
     game: 'profile', type: 'badge', consumable: false,
-    name: milestoneTitle + ' Badge', rarity: milestoneLevel >= 120 ? 'mythic' : milestoneLevel >= 60 ? 'rare' : 'uncommon',
+    name: milestoneTitle + ' Badge', rarity: milestoneRarity(milestoneLevel),
     meta: {
       image: badgeImage,
       milestoneLevel,
@@ -841,7 +850,7 @@ async function handleClaimMilestone(env, session, mk, body) {
   await grantItem(env, session.user_id, {
     id: `ms_${milestoneLevel}_title_${mk}`,
     game: 'profile', type: 'title', consumable: false,
-    name: milestoneTitle, rarity: milestoneLevel >= 120 ? 'mythic' : milestoneLevel >= 60 ? 'rare' : 'uncommon',
+    name: milestoneTitle, rarity: milestoneRarity(milestoneLevel),
   });
 
   /* From the table, not the body. These were whatever the client sent. */

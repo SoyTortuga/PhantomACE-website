@@ -123,30 +123,30 @@ async function post(env, who, body) {
    not — and it is ADDITIVE, not a swap. ─────────────────────────────────── */
 {
   const env = makeEnv();
-  seedUser(env, USERS.viewer.user_id, { level: 10 });
-  seedUser(env, USERS.sub.user_id, { level: 10 });
+  seedUser(env, USERS.viewer.user_id, { level: 5 });
+  seedUser(env, USERS.sub.user_id, { level: 5 });
 
-  const refused = await post(env, 'viewer', { action: 'claim-reward', rewardKey: '6_phamily_egg_common' });
+  const refused = await post(env, 'viewer', { action: 'claim-reward', rewardKey: '3_phamily_egg_common' });
   check('a non-sub claiming a phamily-track reward is refused', refused.status, 403);
   check('and told why', refused.data.error, 'Phamily track rewards require an active subscription');
   check('claimedRewards is untouched', userData(env, USERS.viewer.user_id).claimedRewards, []);
 
-  const followerAsViewer = await post(env, 'viewer', { action: 'claim-reward', rewardKey: '4_follower_room-piece_common' });
+  const followerAsViewer = await post(env, 'viewer', { action: 'claim-reward', rewardKey: '2_follower_room-piece_common' });
   check('a non-sub can still claim the follower track', followerAsViewer.status, 200);
 
   /* THE REGRESSION THIS FILE EXISTS TO CATCH: trackFor() picked exactly one
      track per viewer and rejected the other, so a subscriber could not
      claim their own follower-track reward. */
-  const followerAsSub = await post(env, 'sub', { action: 'claim-reward', rewardKey: '4_follower_room-piece_common' });
+  const followerAsSub = await post(env, 'sub', { action: 'claim-reward', rewardKey: '2_follower_room-piece_common' });
   check('a sub can claim a follower-track reward — must not regress', followerAsSub.status, 200);
 
-  const phamilyAsSub = await post(env, 'sub', { action: 'claim-reward', rewardKey: '6_phamily_egg_common' });
+  const phamilyAsSub = await post(env, 'sub', { action: 'claim-reward', rewardKey: '3_phamily_egg_common' });
   check('and the same sub can also claim a phamily-track reward — additive, not a swap', phamilyAsSub.status, 200);
   check('both land in claimedRewards',
     userData(env, USERS.sub.user_id).claimedRewards.slice().sort(),
-    ['4_follower_room-piece_common', '6_phamily_egg_common'].sort());
+    ['2_follower_room-piece_common', '3_phamily_egg_common'].sort());
   ok('and the item actually landed in inventory',
-    inventory(env, USERS.sub.user_id).items.some(i => i.id === '6_phamily_egg_common'));
+    inventory(env, USERS.sub.user_id).items.some(i => i.id === '3_phamily_egg_common'));
 }
 
 /* ── The lookup, driven through the real handler rather than findReward()
@@ -155,13 +155,13 @@ async function post(env, who, body) {
    mythic, or with the type swapped, must not exist. ─────────────────────── */
 {
   const env = makeEnv();
-  seedUser(env, USERS.sub.user_id, { level: 50 });
+  seedUser(env, USERS.sub.user_id, { level: 25 });
 
-  const richer = await post(env, 'sub', { action: 'claim-reward', rewardKey: '2_follower_giveaway_mythic' });
+  const richer = await post(env, 'sub', { action: 'claim-reward', rewardKey: '1_follower_giveaway_mythic' });
   check('a real level+track at a richer rarity is refused', richer.status, 400);
   check('and named as not found', richer.data.error, 'No such reward');
 
-  const typeSwap = await post(env, 'sub', { action: 'claim-reward', rewardKey: '2_follower_egg_mythic' });
+  const typeSwap = await post(env, 'sub', { action: 'claim-reward', rewardKey: '1_follower_egg_mythic' });
   check('a real level+track with the type swapped is refused', typeSwap.status, 400);
 
   check('nothing was granted from either attempt', userData(env, USERS.sub.user_id).claimedRewards, []);
@@ -171,16 +171,16 @@ async function post(env, who, body) {
    gate, not just around it. ─────────────────────────────────────────────── */
 {
   const env = makeEnv();
-  seedUser(env, USERS.sub.user_id, { level: 5 });
+  seedUser(env, USERS.sub.user_id, { level: 3 });
 
   check('a level not yet reached is refused',
-    (await post(env, 'sub', { action: 'claim-reward', rewardKey: '9_follower_room-piece_common' })).status, 400);
+    (await post(env, 'sub', { action: 'claim-reward', rewardKey: '5_follower_room-piece_common' })).status, 400);
 
   /* A non-giveaway reward, since giveaway rewards are now auto-credited and no
      longer go through the claim/already-claimed path. */
-  const first = await post(env, 'sub', { action: 'claim-reward', rewardKey: '4_follower_room-piece_common' });
+  const first = await post(env, 'sub', { action: 'claim-reward', rewardKey: '2_follower_room-piece_common' });
   check('the first claim succeeds', first.status, 200);
-  const second = await post(env, 'sub', { action: 'claim-reward', rewardKey: '4_follower_room-piece_common' });
+  const second = await post(env, 'sub', { action: 'claim-reward', rewardKey: '2_follower_room-piece_common' });
   check('claiming it again is refused', second.status, 400);
   check('and named as already claimed', second.data.error, 'Already claimed');
 }
@@ -189,8 +189,8 @@ async function post(env, who, body) {
    the same shape: additive for a sub, follower-only for a non-sub. ──────── */
 {
   const env = makeEnv();
-  seedUser(env, USERS.viewer.user_id, { level: 20 });
-  seedUser(env, USERS.sub.user_id, { level: 20 });
+  seedUser(env, USERS.viewer.user_id, { level: 10 });
+  seedUser(env, USERS.sub.user_id, { level: 10 });
 
   const viewerAll = await post(env, 'viewer', { action: 'claim-all' });
   check('claim-all succeeds for a non-sub', viewerAll.status, 200);
@@ -203,7 +203,7 @@ async function post(env, who, body) {
   check('claim-all succeeds for a sub', subAll.status, 200);
   ok('and includes a follower-track reward', subAll.data.rewards.some(k => k.includes('_follower_')));
   ok('and includes a phamily-track reward', subAll.data.rewards.some(k => k.includes('_phamily_')));
-  ok('and includes the milestone at level 15', subAll.data.milestones.includes(15));
+  ok('and includes the first milestone', subAll.data.milestones.includes(8));
   check('nothing failed', subAll.data.failed, []);
 }
 
@@ -215,41 +215,41 @@ check('the test clock is in October', MK, '2026-10');
 {
   const env = makeEnv();
   const uid = USERS.sub.user_id;
-  seedUser(env, uid, { level: 100 });
+  seedUser(env, uid, { level: 50 });
 
   const N = 6;
   const many = (body) => Promise.all(Array.from({ length: N }, () => post(env, 'sub', body)));
 
-  const dice = await many({ action: 'claim-reward', rewardKey: '95_phamily_dice_rare' });
+  const dice = await many({ action: 'claim-reward', rewardKey: '48_phamily_dice_rare' });
   check('six parallel claims of a cosmetic: exactly one succeeds', dice.filter(r => r.status === 200).length, 1);
   check('the rest are told it is already claimed',
     dice.filter(r => r.status !== 200).map(r => r.data.error), Array(N - 1).fill('Already claimed'));
   check('one dice item in the inventory',
     inventory(env, uid).items.filter(i => i.type === 'dice').length, 1);
 
-  const egg = await many({ action: 'claim-reward', rewardKey: '6_phamily_egg_common' });
+  const egg = await many({ action: 'claim-reward', rewardKey: '3_phamily_egg_common' });
   check('six parallel claims of a consumable: exactly one succeeds', egg.filter(r => r.status === 200).length, 1);
   check('and the egg stack is one, not six',
-    inventory(env, uid).items.find(i => i.id === '6_phamily_egg_common').quantity, 1);
+    inventory(env, uid).items.find(i => i.id === '3_phamily_egg_common').quantity, 1);
 
   /* Giveaway rewards are auto-credited on the heartbeat now, not claimed, so a
      manual claim of one is a harmless no-op that credits nothing. (The
      auto-credit path itself is covered by test-phamily-autocredit.js.) */
-  const ga = await many({ action: 'claim-reward', rewardKey: '2_follower_giveaway_common' });
+  const ga = await many({ action: 'claim-reward', rewardKey: '1_follower_giveaway_common' });
   check('every parallel giveaway claim answers 200 as a no-op', ga.every(r => r.status === 200), true);
   check('and no manual claim wrote anything to the purse',
     env._store.get(sigilKey(uid)), undefined);
 
-  const ms = await many({ action: 'claim-milestone', milestoneLevel: 15 });
+  const ms = await many({ action: 'claim-milestone', milestoneLevel: 8 });
   check('six parallel milestone claims: exactly one succeeds', ms.filter(r => r.status === 200).length, 1);
   check('one title', inventory(env, uid).items.filter(i => i.type === 'title').length, 1);
   check('and its bonus egg once',
-    inventory(env, uid).items.find(i => i.id === 'ms_15_egg_2026-10').quantity, 1);
+    inventory(env, uid).items.find(i => i.id === 'ms_8_egg_2026-10').quantity, 1);
 
   const row = userData(env, uid);
   check('each key recorded once',
     row.claimedRewards.filter((k, i, a) => a.indexOf(k) !== i), []);
-  check('the milestone recorded once', row.claimedMilestones, [15]);
+  check('the milestone recorded once', row.claimedMilestones, [8]);
   check('all-time counts the three real claims (dice, egg, milestone), not twenty-four; giveaway no-ops do not count',
     JSON.parse(env._store.get(`pt_alltime_${uid}`)).totalRewardsClaimed, 3);
 }
@@ -262,7 +262,7 @@ check('the test clock is in October', MK, '2026-10');
   const env = makeEnv();
   const uid = USERS.sub.user_id;
   env._store.set('twitch_live_cache', JSON.stringify({ live: true, checkedAt: Date.now() }));
-  seedUser(env, uid, { level: 40, lastHeartbeat: Date.now() - 60000 });
+  seedUser(env, uid, { level: 20, lastHeartbeat: Date.now() - 60000 });
 
   const [a, b, hb1, c, hb2] = await Promise.all([
     post(env, 'sub', { action: 'claim-all' }),
@@ -281,7 +281,7 @@ check('the test clock is in October', MK, '2026-10');
   const row = userData(env, uid);
   check('everything paid is still recorded after the heartbeats', paid.filter(k => !row.claimedRewards.includes(k)), []);
   check('milestones too', paidMs.filter(l => !row.claimedMilestones.includes(l)).length, 0);
-  ok('the heartbeats still credited time', row.hours > 40 && hb1.status === 200 && hb2.status === 200);
+  ok('the heartbeats still credited time', row.hours > 20 && hb1.status === 200 && hb2.status === 200);
   const eggs = inventory(env, uid).items.filter(i => i.type === 'egg');
   check('every egg stack is exactly one', eggs.filter(e => e.quantity !== 1).map(e => e.id), []);
   const again = await post(env, 'sub', { action: 'claim-all' });
@@ -294,56 +294,56 @@ check('the test clock is in October', MK, '2026-10');
 {
   const env = makeEnv();
   const uid = USERS.sub.user_id;
-  seedUser(env, uid, { level: 100, month: '2026-09' });
-  seedUser(env, uid, { level: 100 });
+  seedUser(env, uid, { level: 50, month: '2026-09' });
+  seedUser(env, uid, { level: 50 });
 
-  const skull = await post(env, 'sub', { action: 'claim-prev', type: 'reward', rewardKey: '85_follower_skull-skin_rare' });
+  const skull = await post(env, 'sub', { action: 'claim-prev', type: 'reward', rewardKey: '43_follower_skull-skin_rare' });
   check('a grace claim of a September skull skin succeeds', skull.status, 200);
   check('and reports September\'s reward', skull.data.granted.name, 'Skull Skin');
   const skins = inventory(env, uid).items.filter(i => i.type === 'skull-skin').map(i => i.id);
   check('it grants September\'s Blood skull, not October\'s Bonewhite', skins, ['blood']);
 
-  await post(env, 'sub', { action: 'claim-prev', type: 'reward', rewardKey: '48_phamily_dice_rare' });
+  await post(env, 'sub', { action: 'claim-prev', type: 'reward', rewardKey: '24_phamily_dice_rare' });
   check('a September dice grace claim grants Phyrexian, not Graveslate',
     inventory(env, uid).items.filter(i => i.type === 'dice').map(i => i.id), ['phyrexian']);
 
-  const room = await post(env, 'sub', { action: 'claim-prev', type: 'reward', rewardKey: '4_follower_room-piece_common' });
+  const room = await post(env, 'sub', { action: 'claim-prev', type: 'reward', rewardKey: '2_follower_room-piece_common' });
   check('a September room-piece grace claim succeeds', room.status, 200);
   check('and grants September\'s first-tenth piece, not October\'s',
     inventory(env, uid).items.filter(i => i.type === 'room-piece').map(i => [i.id, i.meta.piece]),
     [['room-piece-snacks-r1c1', 'snacks-r1c1']]);
-  await post(env, 'sub', { action: 'claim-reward', rewardKey: '4_follower_room-piece_common' });
+  await post(env, 'sub', { action: 'claim-reward', rewardKey: '2_follower_room-piece_common' });
   check('and the October claim of the same key is a new piece, not a dedupe',
     inventory(env, uid).items.filter(i => i.type === 'room-piece').map(i => i.id),
     ['room-piece-snacks-r1c1', 'room-piece-snacks-r1c8']);
 
-  await post(env, 'sub', { action: 'claim-prev', type: 'reward', rewardKey: '85_follower_skull-skin_rare' });
+  await post(env, 'sub', { action: 'claim-prev', type: 'reward', rewardKey: '43_follower_skull-skin_rare' });
   const cb = inventory(env, uid).items.filter(i => i.type === 'skull-skin');
   check('a September grace claim grants September\'s skin, not October\'s', cb.map(i => i.name), ['Skull Skin']);
 
-  const ms = await post(env, 'sub', { action: 'claim-prev', type: 'milestone', milestoneLevel: 60 });
+  const ms = await post(env, 'sub', { action: 'claim-prev', type: 'milestone', milestoneLevel: 30 });
   check('a September milestone grace claim succeeds', ms.status, 200);
   const items = inventory(env, uid).items;
-  const title = items.find(i => i.id === 'ms_60_title_2026-09');
+  const title = items.find(i => i.id === 'ms_30_title_2026-09');
   check('its title is September\'s', title && title.name, 'Guardian');
-  const badge = items.find(i => i.id === 'ms_60_badge_2026-09');
+  const badge = items.find(i => i.id === 'ms_30_badge_2026-09');
   check('its badge is September\'s, with the plain art',
     badge && [badge.name, badge.meta.image], ['Guardian Badge', '/assets/badges/milestones/ms-60.png']);
   ok('its bonus dice are September\'s Crimson, not Bloodletter',
     items.some(i => i.type === 'dice' && i.id === 'crimson') && !items.some(i => i.type === 'dice' && i.id === 'blood'));
 
-  await post(env, 'sub', { action: 'claim-prev', type: 'milestone', milestoneLevel: 45 });
-  const banner = inventory(env, uid).items.find(i => i.id === 'ms_45_banner_2026-09');
+  await post(env, 'sub', { action: 'claim-prev', type: 'milestone', milestoneLevel: 23 });
+  const banner = inventory(env, uid).items.find(i => i.id === 'ms_23_banner_2026-09');
   check('a September banner bonus carries no Halloween theme', banner && banner.meta, undefined);
 
   const sep = userData(env, uid, '2026-09');
   check('the claims landed on September\'s row',
-    sep.claimedRewards.slice().sort(), ['48_phamily_dice_rare', '4_follower_room-piece_common', '85_follower_skull-skin_rare']);
-  check('and September\'s milestones', sep.claimedMilestones, [60, 45]);
-  check('October\'s row has only its own claim', userData(env, uid).claimedRewards, ['4_follower_room-piece_common']);
+    sep.claimedRewards.slice().sort(), ['24_phamily_dice_rare', '2_follower_room-piece_common', '43_follower_skull-skin_rare']);
+  check('and September\'s milestones', sep.claimedMilestones, [30, 23]);
+  check('October\'s row has only its own claim', userData(env, uid).claimedRewards, ['2_follower_room-piece_common']);
 
   /* The same key, claimed for October, is October's. */
-  await post(env, 'sub', { action: 'claim-reward', rewardKey: '85_follower_skull-skin_rare' });
+  await post(env, 'sub', { action: 'claim-reward', rewardKey: '43_follower_skull-skin_rare' });
   check('and an October claim of the same key grants Bonewhite alongside it',
     inventory(env, uid).items.filter(i => i.type === 'skull-skin').map(i => i.id), ['blood', 'bonewhite']);
 }
@@ -352,8 +352,8 @@ check('the test clock is in October', MK, '2026-10');
 {
   const env = makeEnv();
   setNow('2026-10-12T19:00:00Z');
-  seedUser(env, USERS.sub.user_id, { level: 100, month: '2026-09' });
-  const late = await post(env, 'sub', { action: 'claim-prev', type: 'reward', rewardKey: '85_follower_skull-skin_rare' });
+  seedUser(env, USERS.sub.user_id, { level: 50, month: '2026-09' });
+  const late = await post(env, 'sub', { action: 'claim-prev', type: 'reward', rewardKey: '43_follower_skull-skin_rare' });
   check('a grace claim after day seven is refused', late.status, 400);
   setNow('2026-10-03T19:00:00Z');
 }
@@ -366,21 +366,21 @@ check('the test clock is in October', MK, '2026-10');
   const uid = USERS.viewer.user_id;
   setNow('2026-12-10T19:00:00Z');
   const DEC = '2026-12';
-  seedUser(env, uid, { level: 20, month: DEC });
+  seedUser(env, uid, { level: 10, month: DEC });
   seedInventory(env, uid, [
-    { id: '4_follower_room-piece_common', game: 'memory-match', type: 'cardback', name: 'Basic Card Back', consumable: false },
+    { id: '2_follower_room-piece_common', game: 'memory-match', type: 'cardback', name: 'Basic Card Back', consumable: false },
   ]);
-  const r = await post(env, 'viewer', { action: 'claim-reward', rewardKey: '4_follower_room-piece_common' });
+  const r = await post(env, 'viewer', { action: 'claim-reward', rewardKey: '2_follower_room-piece_common' });
   check('December\'s Basic Card Back claims', r.status, 200);
   check('but is not granted twice to someone who owns it under the old id',
     inventory(env, uid).items.filter(i => i.type === 'cardback').length, 1);
 
   const env2 = makeEnv();
-  seedUser(env2, uid, { level: 20, month: DEC });
+  seedUser(env2, uid, { level: 10, month: DEC });
   seedInventory(env2, uid, [
     { id: 'cardback-basic-card-back', game: 'memory-match', type: 'cardback', name: 'Basic Card Back', consumable: false },
   ]);
-  await post(env2, 'viewer', { action: 'claim-reward', rewardKey: '4_follower_room-piece_common' });
+  await post(env2, 'viewer', { action: 'claim-reward', rewardKey: '2_follower_room-piece_common' });
   check('nor under the new id',
     inventory(env2, uid).items.filter(i => i.type === 'cardback').length, 1);
   setNow('2026-10-03T19:00:00Z');
@@ -395,7 +395,7 @@ check('the test clock is in October', MK, '2026-10');
   const uid = USERS.sub.user_id;
   setNow('2026-11-12T20:00:00Z');
   const NOV = '2026-11';
-  seedUser(env, uid, { level: 150, month: NOV });
+  seedUser(env, uid, { level: 75, month: NOV });
   seedInventory(env, uid, [
     { id: 'bonewhite', game: 'skull-clicker', type: 'skull-skin', name: 'Bonewhite Skull', consumable: false },
   ]);
@@ -416,10 +416,10 @@ check('the test clock is in October', MK, '2026-10');
     ['room-piece-snacks-r2c2', 'room-piece-snacks-r2c3', 'room-piece-snacks-r2c4', 'room-piece-snacks-r2c5',
      'room-piece-snacks-r2c6', 'room-piece-snacks-r2c7', 'room-piece-snacks-r2c8']);
 
-  const badge = items.find(i => i.id === 'ms_15_badge_2026-11');
+  const badge = items.find(i => i.id === 'ms_8_badge_2026-11');
   check('a November milestone badge uses the harvest art', badge && badge.meta.image, '/assets/badges/milestones/ms-harvest-15.png');
   check('and November\'s title', badge && badge.name, 'Gleaner Badge');
-  check('the top title', (items.find(i => i.id === 'ms_150_title_2026-11') || {}).name, 'Lord of the Last Harvest');
+  check('the top title', (items.find(i => i.id === 'ms_75_title_2026-11') || {}).name, 'Lord of the Last Harvest');
   const themed = items.filter(i => i.type === 'banner' || i.type === 'name-effect');
   ok('November grants banners and name effects', themed.length >= 6);
   check('every one is harvest-themed', themed.filter(i => !i.meta || i.meta.theme !== 'harvest').map(i => i.id), []);
@@ -431,17 +431,17 @@ check('the test clock is in October', MK, '2026-10');
   const env = makeEnv();
   const uid = USERS.sub.user_id;
   setNow('2026-12-03T20:00:00Z');
-  seedUser(env, uid, { level: 100, month: '2026-11' });
-  await post(env, 'sub', { action: 'claim-prev', type: 'reward', rewardKey: '85_follower_skull-skin_rare' });
-  await post(env, 'sub', { action: 'claim-prev', type: 'milestone', milestoneLevel: 45 });
+  seedUser(env, uid, { level: 50, month: '2026-11' });
+  await post(env, 'sub', { action: 'claim-prev', type: 'reward', rewardKey: '43_follower_skull-skin_rare' });
+  await post(env, 'sub', { action: 'claim-prev', type: 'milestone', milestoneLevel: 23 });
   const items = inventory(env, uid).items;
   check('a November skull skin grace-claimed in December is Hollow Moon',
     items.filter(i => i.type === 'skull-skin').map(i => i.id), ['hollowmoon']);
-  const badge = items.find(i => i.id === 'ms_45_badge_2026-11');
+  const badge = items.find(i => i.id === 'ms_23_badge_2026-11');
   check('a November milestone grace-claimed in December keeps the harvest art and title',
     badge && [badge.name, badge.meta.image], ['Field Warden Badge', '/assets/badges/milestones/ms-harvest-45.png']);
   check('and its banner stays harvest-themed',
-    (items.find(i => i.id === 'ms_45_banner_2026-11') || {}).meta, { theme: 'harvest' });
+    (items.find(i => i.id === 'ms_23_banner_2026-11') || {}).meta, { theme: 'harvest' });
   setNow('2026-10-03T19:00:00Z');
 }
 
@@ -458,17 +458,17 @@ check('the test clock is in October', MK, '2026-10');
   env._store.set('twitch_live_cache', JSON.stringify({ live: true, checkedAt: Date.now() }));
 
   const uid = USERS.sub.user_id;
-  seedUser(env, uid, { level: 12, lastHeartbeat: Date.now() - 60000 });
+  seedUser(env, uid, { level: 6, lastHeartbeat: Date.now() - 60000 });
   const hb = await post(env, 'sub', { action: 'heartbeat' });
   check('heartbeat still answers 200', hb.status, 200);
   check('the heartbeat records the display name on the row', userData(env, uid).displayName, 'Subby');
-  ok('and still credits time in the same write', userData(env, uid).hours > 12);
+  ok('and still credits time in the same write', userData(env, uid).hours > 6);
 
   /* An old row with no name, whose owner has a Sigil purse row. */
-  seedUser(env, '777', { level: 30 });
+  seedUser(env, '777', { level: 15 });
   env._store.set(sigilKey('777'), JSON.stringify({ userId: '777', username: 'LedgerName', balance: 3, earned: 3, spent: 0, history: [] }));
   /* And one with nothing anywhere. */
-  seedUser(env, '888', { level: 5 });
+  seedUser(env, '888', { level: 3 });
 
   const res = await boardGet({ env, request: new Request('https://t.local/api/community-leaderboard') });
   const boards = await res.json();

@@ -154,7 +154,7 @@ check('nextMonthOf rolls a December into the next year', nextMonthOf('2026-12'),
     data.next.milestones, shape(R.rewardTablesFor(NEXT)).milestones);
   /* November is itself a themed month, so the preview really is skinned. */
   check('next shows November\'s themed skull skin', data.next.follower
-    .find(r => r.level === 85 && r.type === 'skull-skin').name, 'Hollow Moon Skull');
+    .find(r => r.level === 43 && r.type === 'skull-skin').name, 'Hollow Moon Skull');
   ok('no byKey leaks into next', !('byKey' in data.next));
 }
 
@@ -225,14 +225,14 @@ const { SIGILS_BY_RARITY: ENTRIES_BY_RARITY } = await import('../../functions/ap
 /* The follower level-4 room piece: a non-giveaway cosmetic, common (2 Sigils),
    granted under an id derived from its cosmeticId. It took over this role from
    the level-10 card back when Memory Match was retired. */
-const CARDBACK_KEY = '4_follower_room-piece_common';
+const CARDBACK_KEY = '2_follower_room-piece_common';
 const cardbackReward = R.findReward(CARDBACK_KEY, MK);
 const cardbackItemId = `room-piece-${cardbackReward.cosmeticId}`;
 
 /* ── P4a — a cosmetic the viewer ALREADY owns credits entries once ───────── */
 {
   const env = makeEnv();
-  seedUser(env, USERS.viewer.user_id, { level: 10 });
+  seedUser(env, USERS.viewer.user_id, { level: 5 });
   /* Pre-own the exact room piece this claim would grant. */
   seedItem(env, USERS.viewer.user_id, { id: cardbackItemId, type: 'room-piece', name: cardbackReward.name, consumable: false });
 
@@ -257,7 +257,7 @@ const cardbackItemId = `room-piece-${cardbackReward.cosmeticId}`;
 /* ── P4b — a NOT-yet-owned cosmetic still grants the item, no conversion ──── */
 {
   const env = makeEnv();
-  seedUser(env, USERS.viewer.user_id, { level: 10 });
+  seedUser(env, USERS.viewer.user_id, { level: 5 });
 
   const claim = await post(env, 'viewer', { action: 'claim-reward', rewardKey: CARDBACK_KEY });
   check('the first-time claim answers 200', claim.status, 200);
@@ -269,10 +269,10 @@ const cardbackItemId = `room-piece-${cardbackReward.cosmeticId}`;
 /* ── P4c — a rare duplicate credits the rare amount ──────────────────────── */
 {
   /* Follower level 95 dice is rare (15 entries), granted by cosmeticId. */
-  const DICE_KEY = '95_follower_dice_rare';
+  const DICE_KEY = '48_follower_dice_rare';
   const diceReward = R.findReward(DICE_KEY, MK);
   const env = makeEnv();
-  seedUser(env, USERS.viewer.user_id, { level: 95 });
+  seedUser(env, USERS.viewer.user_id, { level: 48 });
   seedItem(env, USERS.viewer.user_id, { id: diceReward.cosmeticId, type: 'dice', consumable: false });
 
   await post(env, 'viewer', { action: 'claim-reward', rewardKey: DICE_KEY });
@@ -282,9 +282,9 @@ const cardbackItemId = `room-piece-${cardbackReward.cosmeticId}`;
 /* ── P4d — giveaway-type rewards are untouched by the dupe path ───────────── */
 {
   const env = makeEnv();
-  seedUser(env, USERS.viewer.user_id, { level: 2 });
+  seedUser(env, USERS.viewer.user_id, { level: 1 });
 
-  const claim = await post(env, 'viewer', { action: 'claim-reward', rewardKey: '2_follower_giveaway_common' });
+  const claim = await post(env, 'viewer', { action: 'claim-reward', rewardKey: '1_follower_giveaway_common' });
   check('a giveaway-reward claim answers 200', claim.status, 200);
   ok('and reports it was auto-credited', claim.data.autoCredited === true);
   check('the manual claim adds NOTHING to the ledger (heartbeat does the credit)',

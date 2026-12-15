@@ -60,7 +60,31 @@ const REWARD_ICONS = {
     room: '🛋️',
 };
 
-const MILESTONE_INTERVAL = 15;
+/* THE TEN MILESTONE LEVELS, written out rather than computed from an
+   interval. Halving the pass put them on 7.5-level spacing, which no
+   whole-number interval expresses: the ladder is even in intent and
+   uneven in integers, so the integers are the honest thing to state. */
+const MILESTONE_LEVELS = [8, 15, 23, 30, 38, 45, 53, 60, 68, 75];
+
+/* THE BADGE ART IS STILL NAMED BY THE OLD LEVELS, and deliberately so. The
+   files are ms-15 … ms-150 (plus a themed set per month), and a milestone
+   badge already granted carries its path in meta.image. Renaming the PNGs
+   would 404 every badge anyone has already earned, so instead the art is
+   looked up BY RUNG: rung 1 is level 8 now and its art is still ms-15.png.
+
+   The filename is therefore an opaque id for "rung N art", not a level. */
+const MILESTONE_ART_IDS = [15, 30, 45, 60, 75, 90, 105, 120, 135, 150];
+
+export function milestoneArtId(level) {
+  const i = MILESTONE_LEVELS.indexOf(Number(level));
+  return i >= 0 ? MILESTONE_ART_IDS[i] : level;
+}
+
+/* Milestone rarity, on the halved scale: the top two rungs are mythic and
+   the middle four rare, exactly as 120/60 did on the old one. */
+export function milestoneRarity(level) {
+  return level >= 60 ? 'mythic' : level >= 30 ? 'rare' : 'uncommon';
+}
 
 /* ── SEASONAL THEMES ───────────────────────────────────────────────────
    A month-keyed cosmetic skin over the base table. A reward override touches
@@ -74,42 +98,47 @@ const MILESTONE_INTERVAL = 15;
    three maps AND in SEASON_THEMES below. */
 const FOLLOWER_THEMES = {
   '2026-10': {
-    '85_skull-skin_rare': { cosmeticId:'bonewhite', name:'Bonewhite Skull', desc:'The Bonewhite Skull theme for Skull Clicker' },
-    '95_dice_rare':       { cosmeticId:'ash', name:'Ashen Dice', desc:'Ashen-grey dice for Mana Clash' },
+    '43_skull-skin_rare': { cosmeticId:'bonewhite', name:'Bonewhite Skull', desc:'The Bonewhite Skull theme for Skull Clicker' },
+    '48_dice_rare':       { cosmeticId:'ash', name:'Ashen Dice', desc:'Ashen-grey dice for Mana Clash' },
   },
   '2026-11': {
-    '85_skull-skin_rare': { cosmeticId:'hollowmoon', name:'Hollow Moon Skull', desc:'The Hollow Moon Skull theme for Skull Clicker' },
-    '95_dice_rare':       { cosmeticId:'withered', name:'Withered Wheat Dice', desc:'Withered-wheat dice for Mana Clash' },
+    '43_skull-skin_rare': { cosmeticId:'hollowmoon', name:'Hollow Moon Skull', desc:'The Hollow Moon Skull theme for Skull Clicker' },
+    '48_dice_rare':       { cosmeticId:'withered', name:'Withered Wheat Dice', desc:'Withered-wheat dice for Mana Clash' },
   },
 };
 const PHAMILY_THEMES = {
   '2026-10': {
-    '48_dice_rare':         { cosmeticId:'slate', name:'Graveslate Dice', desc:'Graveslate dice for Mana Clash' },
-    '65_skull-skin_rare':   { cosmeticId:'graveash', name:'Graveash Skull', desc:'The Graveash Skull theme for Skull Clicker' },
-    '85_click-effect_rare': { cosmeticId:'wraith', name:'Wraith Wisp', desc:'The Wraith Wisp click effect for Skull Clicker' },
-    '95_dice_rare':         { cosmeticId:'pitch', name:'Pitch Black Dice', desc:'Pitch-black dice for Mana Clash' },
-    '115_skull-skin_mythic':{ cosmeticId:'reapermoon', name:'Reaper Moon Skull', desc:'The Reaper Moon Skull theme for Skull Clicker' },
-    '130_dice_mythic':      { cosmeticId:'ember', name:'Ember Dice', desc:'Ember-lit dice for Mana Clash' },
+    '24_dice_rare':         { cosmeticId:'slate', name:'Graveslate Dice', desc:'Graveslate dice for Mana Clash' },
+    '33_skull-skin_rare':   { cosmeticId:'graveash', name:'Graveash Skull', desc:'The Graveash Skull theme for Skull Clicker' },
+    '43_click-effect_rare': { cosmeticId:'wraith', name:'Wraith Wisp', desc:'The Wraith Wisp click effect for Skull Clicker' },
+    '48_dice_rare':         { cosmeticId:'pitch', name:'Pitch Black Dice', desc:'Pitch-black dice for Mana Clash' },
+    '58_skull-skin_mythic':{ cosmeticId:'reapermoon', name:'Reaper Moon Skull', desc:'The Reaper Moon Skull theme for Skull Clicker' },
+    '65_dice_mythic':      { cosmeticId:'ember', name:'Ember Dice', desc:'Ember-lit dice for Mana Clash' },
   },
   '2026-11': {
-    '48_dice_rare':         { cosmeticId:'chaff', name:'Chaff & Husk Dice', desc:'Chaff-and-husk dice for Mana Clash' },
-    '65_skull-skin_rare':   { cosmeticId:'chaff', name:'Chaff Field Skull', desc:'The Chaff Field Skull theme for Skull Clicker' },
-    '85_click-effect_rare': { cosmeticId:'bonesickle', name:'Bone Sickle Slash', desc:'The Bone Sickle Slash click effect for Skull Clicker' },
-    '95_dice_rare':         { cosmeticId:'crowfeather', name:'Crowfeather Dice', desc:'Crowfeather dice for Mana Clash' },
-    '115_skull-skin_mythic':{ cosmeticId:'crowfeather', name:'Crowfeather Skull', desc:'The Crowfeather Skull theme for Skull Clicker' },
-    '130_dice_mythic':      { cosmeticId:'hollow', name:'Hollow Moon Dice', desc:'Hollow-moon dice for Mana Clash' },
+    '24_dice_rare':         { cosmeticId:'chaff', name:'Chaff & Husk Dice', desc:'Chaff-and-husk dice for Mana Clash' },
+    '33_skull-skin_rare':   { cosmeticId:'chaff', name:'Chaff Field Skull', desc:'The Chaff Field Skull theme for Skull Clicker' },
+    '43_click-effect_rare': { cosmeticId:'bonesickle', name:'Bone Sickle Slash', desc:'The Bone Sickle Slash click effect for Skull Clicker' },
+    '48_dice_rare':         { cosmeticId:'crowfeather', name:'Crowfeather Dice', desc:'Crowfeather dice for Mana Clash' },
+    '58_skull-skin_mythic':{ cosmeticId:'crowfeather', name:'Crowfeather Skull', desc:'The Crowfeather Skull theme for Skull Clicker' },
+    '65_dice_mythic':      { cosmeticId:'hollow', name:'Hollow Moon Dice', desc:'Hollow-moon dice for Mana Clash' },
   },
 };
+/* NOTE the bare numeric keys below: these are MILESTONE LEVELS, not the
+   quoted `level_type_rarity` reward keys used elsewhere in this file. When
+   the pass was halved they had to be mapped by RUNG (60 was rung 4, now 30;
+   135 was rung 9, now 68) and a regex over quoted keys sailed straight past
+   them, silently dropping two dice back to their unthemed versions. */
 const MILESTONE_THEMES = {
   '2026-10': {
     theme: 'halloween',
     titles: ['Trick-or-Treater','Candle Bearer','Grave Tender','Pumpkin Knight','Hex Weaver','Nightstalker','Crypt Keeper','Soul Reaper','Dread Warden','Harbinger of Hallows'],
-    dice: { 60: { cosmeticId:'blood', name:'Bloodletter Dice' }, 135: { cosmeticId:'wraith', name:'Wraithsilk Dice' } },
+    dice: { 30: { cosmeticId:'blood', name:'Bloodletter Dice' }, 68: { cosmeticId:'wraith', name:'Wraithsilk Dice' } },
   },
   '2026-11': {
     theme: 'harvest',
     titles: ['Gleaner','Crow Caller','Field Warden','Scarecrow Knight','Harvest Witch','Bone Thresher','Barrow Keeper','Sickle Saint','Hollow Lord','Lord of the Last Harvest'],
-    dice: { 60: { cosmeticId:'scythe', name:'Bone Sickle Dice' }, 135: { cosmeticId:'scarecrow', name:'Scarecrow Dice' } },
+    dice: { 30: { cosmeticId:'scythe', name:'Bone Sickle Dice' }, 68: { cosmeticId:'scarecrow', name:'Scarecrow Dice' } },
   },
 };
 
@@ -128,72 +157,72 @@ const MILESTONE_THEMES = {
    month. See docs/ROOM-PLAN.md. */
 const FOLLOWER_ROOM_DRIPS = {
   '2026-09': [
-    [4,'snacks-r1c1'], [9,'posters-r1c1'], [14,'consoles-r1c1'],
-    [21,'keyboards-r1c1'], [26,'led-strips-r1c1'], [32,'monitors-r1c1'],
-    [37,'smart-r1c1'], [43,'pc-towers-r1c1'], [48,'snacks-r1c2'],
-    [54,'posters-r1c2'], [59,'consoles-r1c2'], [64,'keyboards-r1c2'],
-    [69,'led-strips-r1c2'], [76,'monitors-r1c2'], [81,'smart-r1c2'],
-    [87,'snacks-r1c3'], [92,'posters-r1c3'], [98,'consoles-r1c3'],
-    [103,'led-strips-r1c3'], [109,'snacks-r1c4'], [114,'led-strips-r1c4'],
-    [119,'snacks-r1c5'], [124,'led-strips-r1c5'], [131,'snacks-r1c6'],
-    [136,'led-strips-r1c6'], [142,'snacks-r1c7'],
+    [2,'snacks-r1c1'], [5,'posters-r1c1'], [7,'consoles-r1c1'],
+    [11,'keyboards-r1c1'], [13,'led-strips-r1c1'], [16,'monitors-r1c1'],
+    [19,'smart-r1c1'], [22,'pc-towers-r1c1'], [24,'snacks-r1c2'],
+    [27,'posters-r1c2'], [30,'consoles-r1c2'], [32,'keyboards-r1c2'],
+    [35,'led-strips-r1c2'], [38,'monitors-r1c2'], [41,'smart-r1c2'],
+    [44,'snacks-r1c3'], [46,'posters-r1c3'], [49,'consoles-r1c3'],
+    [52,'led-strips-r1c3'], [55,'snacks-r1c4'], [57,'led-strips-r1c4'],
+    [60,'snacks-r1c5'], [62,'led-strips-r1c5'], [66,'snacks-r1c6'],
+    [68,'led-strips-r1c6'], [71,'snacks-r1c7'],
   ],
   '2026-10': [
-    [4,'snacks-r1c8'], [9,'posters-r1c4'], [14,'consoles-r1c4'],
-    [21,'keyboards-r1c3'], [26,'led-strips-r1c7'], [32,'monitors-r1c3'],
-    [37,'smart-r1c3'], [43,'pc-towers-r1c2'], [48,'snacks-r1c9'],
-    [54,'posters-r1c5'], [59,'consoles-r1c5'], [64,'keyboards-r1c4'],
-    [69,'led-strips-r1c8'], [76,'monitors-r1c4'], [81,'smart-r1c4'],
-    [87,'snacks-r1c10'], [92,'posters-r1c6'], [98,'consoles-r1c6'],
-    [103,'led-strips-r1c9'], [109,'snacks-r1c11'], [114,'led-strips-r2c1'],
-    [119,'snacks-r1c12'], [124,'led-strips-r2c2'], [131,'snacks-r1c13'],
-    [136,'led-strips-r2c3'], [142,'snacks-r2c1'],
+    [2,'snacks-r1c8'], [5,'posters-r1c4'], [7,'consoles-r1c4'],
+    [11,'keyboards-r1c3'], [13,'led-strips-r1c7'], [16,'monitors-r1c3'],
+    [19,'smart-r1c3'], [22,'pc-towers-r1c2'], [24,'snacks-r1c9'],
+    [27,'posters-r1c5'], [30,'consoles-r1c5'], [32,'keyboards-r1c4'],
+    [35,'led-strips-r1c8'], [38,'monitors-r1c4'], [41,'smart-r1c4'],
+    [44,'snacks-r1c10'], [46,'posters-r1c6'], [49,'consoles-r1c6'],
+    [52,'led-strips-r1c9'], [55,'snacks-r1c11'], [57,'led-strips-r2c1'],
+    [60,'snacks-r1c12'], [62,'led-strips-r2c2'], [66,'snacks-r1c13'],
+    [68,'led-strips-r2c3'], [71,'snacks-r2c1'],
   ],
   '2026-11': [
-    [4,'snacks-r2c2'], [9,'posters-r1c7'], [14,'consoles-r1c7'],
-    [21,'keyboards-r1c5'], [26,'led-strips-r2c4'], [32,'monitors-r1c5'],
-    [37,'smart-r1c5'], [43,'pc-towers-r1c3'], [48,'snacks-r2c3'],
-    [54,'posters-r1c8'], [59,'consoles-r2c1'], [64,'keyboards-r1c6'],
-    [69,'led-strips-r2c5'], [76,'monitors-r1c6'], [81,'smart-r1c6'],
-    [87,'snacks-r2c4'], [92,'posters-r2c1'], [98,'consoles-r2c2'],
-    [103,'led-strips-r2c6'], [109,'snacks-r2c5'], [114,'led-strips-r2c7'],
-    [119,'snacks-r2c6'], [124,'led-strips-r2c8'], [131,'snacks-r2c7'],
-    [136,'led-strips-r2c9'], [142,'snacks-r2c8'],
+    [2,'snacks-r2c2'], [5,'posters-r1c7'], [7,'consoles-r1c7'],
+    [11,'keyboards-r1c5'], [13,'led-strips-r2c4'], [16,'monitors-r1c5'],
+    [19,'smart-r1c5'], [22,'pc-towers-r1c3'], [24,'snacks-r2c3'],
+    [27,'posters-r1c8'], [30,'consoles-r2c1'], [32,'keyboards-r1c6'],
+    [35,'led-strips-r2c5'], [38,'monitors-r1c6'], [41,'smart-r1c6'],
+    [44,'snacks-r2c4'], [46,'posters-r2c1'], [49,'consoles-r2c2'],
+    [52,'led-strips-r2c6'], [55,'snacks-r2c5'], [57,'led-strips-r2c7'],
+    [60,'snacks-r2c6'], [62,'led-strips-r2c8'], [66,'snacks-r2c7'],
+    [68,'led-strips-r2c9'], [71,'snacks-r2c8'],
   ],
 };
 const PHAMILY_ROOM_DRIPS = {
   '2026-09': [
-    [3,'snacks-r1c1'], [7,'posters-r1c1'], [13,'consoles-r1c1'],
-    [17,'keyboards-r1c1'], [21,'led-strips-r1c1'], [27,'monitors-r1c1'],
-    [32,'smart-r1c1'], [37,'pc-towers-r1c1'], [41,'snacks-r1c2'],
-    [46,'posters-r1c2'], [51,'consoles-r1c2'], [54,'keyboards-r1c2'],
-    [59,'led-strips-r1c2'], [64,'monitors-r1c2'], [69,'smart-r1c2'],
-    [74,'snacks-r1c3'], [79,'posters-r1c3'], [84,'consoles-r1c3'],
-    [89,'led-strips-r1c3'], [93,'snacks-r1c4'], [98,'led-strips-r1c4'],
-    [103,'snacks-r1c5'], [108,'led-strips-r1c5'], [112,'snacks-r1c6'],
-    [117,'led-strips-r1c6'], [122,'snacks-r1c7'],
+    [2,'snacks-r1c1'], [4,'posters-r1c1'], [7,'consoles-r1c1'],
+    [9,'keyboards-r1c1'], [11,'led-strips-r1c1'], [14,'monitors-r1c1'],
+    [16,'smart-r1c1'], [19,'pc-towers-r1c1'], [21,'snacks-r1c2'],
+    [23,'posters-r1c2'], [26,'consoles-r1c2'], [27,'keyboards-r1c2'],
+    [30,'led-strips-r1c2'], [32,'monitors-r1c2'], [35,'smart-r1c2'],
+    [37,'snacks-r1c3'], [40,'posters-r1c3'], [42,'consoles-r1c3'],
+    [45,'led-strips-r1c3'], [47,'snacks-r1c4'], [49,'led-strips-r1c4'],
+    [52,'snacks-r1c5'], [54,'led-strips-r1c5'], [56,'snacks-r1c6'],
+    [59,'led-strips-r1c6'], [61,'snacks-r1c7'],
   ],
   '2026-10': [
-    [3,'snacks-r1c8'], [7,'posters-r1c4'], [13,'consoles-r1c4'],
-    [17,'keyboards-r1c3'], [21,'led-strips-r1c7'], [27,'monitors-r1c3'],
-    [32,'smart-r1c3'], [37,'pc-towers-r1c2'], [41,'snacks-r1c9'],
-    [46,'posters-r1c5'], [51,'consoles-r1c5'], [54,'keyboards-r1c4'],
-    [59,'led-strips-r1c8'], [64,'monitors-r1c4'], [69,'smart-r1c4'],
-    [74,'snacks-r1c10'], [79,'posters-r1c6'], [84,'consoles-r1c6'],
-    [89,'led-strips-r1c9'], [93,'snacks-r1c11'], [98,'led-strips-r2c1'],
-    [103,'snacks-r1c12'], [108,'led-strips-r2c2'], [112,'snacks-r1c13'],
-    [117,'led-strips-r2c3'], [122,'snacks-r2c1'],
+    [2,'snacks-r1c8'], [4,'posters-r1c4'], [7,'consoles-r1c4'],
+    [9,'keyboards-r1c3'], [11,'led-strips-r1c7'], [14,'monitors-r1c3'],
+    [16,'smart-r1c3'], [19,'pc-towers-r1c2'], [21,'snacks-r1c9'],
+    [23,'posters-r1c5'], [26,'consoles-r1c5'], [27,'keyboards-r1c4'],
+    [30,'led-strips-r1c8'], [32,'monitors-r1c4'], [35,'smart-r1c4'],
+    [37,'snacks-r1c10'], [40,'posters-r1c6'], [42,'consoles-r1c6'],
+    [45,'led-strips-r1c9'], [47,'snacks-r1c11'], [49,'led-strips-r2c1'],
+    [52,'snacks-r1c12'], [54,'led-strips-r2c2'], [56,'snacks-r1c13'],
+    [59,'led-strips-r2c3'], [61,'snacks-r2c1'],
   ],
   '2026-11': [
-    [3,'snacks-r2c2'], [7,'posters-r1c7'], [13,'consoles-r1c7'],
-    [17,'keyboards-r1c5'], [21,'led-strips-r2c4'], [27,'monitors-r1c5'],
-    [32,'smart-r1c5'], [37,'pc-towers-r1c3'], [41,'snacks-r2c3'],
-    [46,'posters-r1c8'], [51,'consoles-r2c1'], [54,'keyboards-r1c6'],
-    [59,'led-strips-r2c5'], [64,'monitors-r1c6'], [69,'smart-r1c6'],
-    [74,'snacks-r2c4'], [79,'posters-r2c1'], [84,'consoles-r2c2'],
-    [89,'led-strips-r2c6'], [93,'snacks-r2c5'], [98,'led-strips-r2c7'],
-    [103,'snacks-r2c6'], [108,'led-strips-r2c8'], [112,'snacks-r2c7'],
-    [117,'led-strips-r2c9'], [122,'snacks-r2c8'],
+    [2,'snacks-r2c2'], [4,'posters-r1c7'], [7,'consoles-r1c7'],
+    [9,'keyboards-r1c5'], [11,'led-strips-r2c4'], [14,'monitors-r1c5'],
+    [16,'smart-r1c5'], [19,'pc-towers-r1c3'], [21,'snacks-r2c3'],
+    [23,'posters-r1c8'], [26,'consoles-r2c1'], [27,'keyboards-r1c6'],
+    [30,'led-strips-r2c5'], [32,'monitors-r1c6'], [35,'smart-r1c6'],
+    [37,'snacks-r2c4'], [40,'posters-r2c1'], [42,'consoles-r2c2'],
+    [45,'led-strips-r2c6'], [47,'snacks-r2c5'], [49,'led-strips-r2c7'],
+    [52,'snacks-r2c6'], [54,'led-strips-r2c8'], [56,'snacks-r2c7'],
+    [59,'led-strips-r2c9'], [61,'snacks-r2c8'],
   ],
 };
 function roomDripFor(drips, mk) {
@@ -206,11 +235,11 @@ function roomDripFor(drips, mk) {
 function defineFollowerRewards(mk) {
   const r = [];
   const giveawayLevels = [
-    [2,'common'],[5,'common'],[8,'common'],[12,'common'],[16,'common'],
-    [20,'uncommon'],[25,'uncommon'],[30,'uncommon'],[35,'uncommon'],
-    [40,'rare'],[50,'rare'],[60,'rare'],[70,'rare'],
-    [80,'rare'],[90,'rare'],[100,'rare'],
-    [110,'mythic'],[125,'mythic'],[140,'mythic'],
+    [1,'common'],[3,'common'],[4,'common'],[6,'common'],[8,'common'],
+    [10,'uncommon'],[13,'uncommon'],[15,'uncommon'],[18,'uncommon'],
+    [20,'rare'],[25,'rare'],[30,'rare'],[35,'rare'],
+    [40,'rare'],[45,'rare'],[50,'rare'],
+    [55,'mythic'],[63,'mythic'],[70,'mythic'],
   ];
   const sigils = SIGILS_BY_RARITY;
   for (const [lvl, rarity] of giveawayLevels) {
@@ -222,18 +251,18 @@ function defineFollowerRewards(mk) {
      level-55 rare here is worth exactly what every other rare on the pass is
      worth. Neither track's giveawayLevels holds 10, 22 or 55, so no key
      collides. */
-  r.push({ level:10, rarity:'common', type:'giveaway', icon:REWARD_ICONS.giveaway,
+  r.push({ level:5, rarity:'common', type:'giveaway', icon:REWARD_ICONS.giveaway,
     name:'Sigils', desc:`+${sigils.common} Sigils, spendable on cosmetics` });
-  r.push({ level:22, rarity:'uncommon', type:'giveaway', icon:REWARD_ICONS.giveaway,
+  r.push({ level:11, rarity:'uncommon', type:'giveaway', icon:REWARD_ICONS.giveaway,
     name:'Sigils', desc:`+${sigils.uncommon} Sigils, spendable on cosmetics` });
-  r.push({ level:55, rarity:'rare', type:'giveaway', icon:REWARD_ICONS.giveaway,
+  r.push({ level:28, rarity:'rare', type:'giveaway', icon:REWARD_ICONS.giveaway,
     name:'Sigils', desc:`+${sigils.rare} Sigils, spendable on cosmetics` });
-  r.push({ level:65, rarity:'rare', type:'bingo', icon:REWARD_ICONS.bingo,
+  r.push({ level:33, rarity:'rare', type:'bingo', icon:REWARD_ICONS.bingo,
     name:'Bonus Bingo Card', desc:'An extra bingo card for Commander Bingo' });
-  r.push({ level:85, rarity:'rare', type:'skull-skin', icon:REWARD_ICONS.cosmetic,
+  r.push({ level:43, rarity:'rare', type:'skull-skin', icon:REWARD_ICONS.cosmetic,
     cosmeticId:'blood',
     name:'Skull Skin', desc:'The Blood Skull theme for Skull Clicker' });
-  r.push({ level:95, rarity:'rare', type:'dice', icon:REWARD_ICONS.dice,
+  r.push({ level:48, rarity:'rare', type:'dice', icon:REWARD_ICONS.dice,
     cosmeticId:'bone',
     name:'Bone Dice', desc:'Cosmetic bone-themed dice for Mana Clash' });
   /* MY ROOM — one tenth of each set per month, from the month-keyed drip
@@ -245,7 +274,7 @@ function defineFollowerRewards(mk) {
   const ROOM_DRIP = roomDripFor(FOLLOWER_ROOM_DRIPS, mk);
   for (const [lvl, pieceId] of ROOM_DRIP) {
     const label = ROOM_SETS[pieceId.replace(/-r\d+c\d+$/, '')];
-    r.push({ level:lvl, rarity: lvl < 50 ? 'common' : lvl < 100 ? 'uncommon' : 'rare',
+    r.push({ level:lvl, rarity: lvl < 25 ? 'common' : lvl < 50 ? 'uncommon' : 'rare',
       type:'room-piece', icon:REWARD_ICONS.room, cosmeticId:pieceId,
       name:`Room: ${label}`, desc:`A ${label} piece for My Room` });
   }
@@ -266,52 +295,52 @@ function defineFollowerRewards(mk) {
 function definePhamilyRewards(mk) {
   const r = [];
   const giveawayLevels = [
-    [2,'uncommon'],[5,'uncommon'],[8,'uncommon'],[12,'uncommon'],[16,'uncommon'],
-    [20,'rare'],[25,'rare'],[30,'rare'],[35,'rare'],
-    [40,'rare'],[50,'rare'],[60,'rare'],[70,'mythic'],
-    [80,'mythic'],[90,'mythic'],[100,'mythic'],
-    [110,'mythic'],[125,'mythic'],[140,'mythic'],
+    [1,'uncommon'],[3,'uncommon'],[4,'uncommon'],[6,'uncommon'],[8,'uncommon'],
+    [10,'rare'],[13,'rare'],[15,'rare'],[18,'rare'],
+    [20,'rare'],[25,'rare'],[30,'rare'],[35,'mythic'],
+    [40,'mythic'],[45,'mythic'],[50,'mythic'],
+    [55,'mythic'],[63,'mythic'],[70,'mythic'],
   ];
   const sigils = SIGILS_BY_RARITY;
   for (const [lvl, rarity] of giveawayLevels) {
     r.push({ level:lvl, rarity, type:'giveaway', icon:REWARD_ICONS.giveaway,
       name:`Sigils`, desc:`+${sigils[rarity]} Sigils, spendable on cosmetics` });
   }
-  r.push({ level:6, rarity:'common', type:'egg', icon:REWARD_ICONS.egg,
+  r.push({ level:3, rarity:'common', type:'egg', icon:REWARD_ICONS.egg,
     name:'Common Egg', desc:'A Dino Park egg — hatch a random common dinosaur' });
-  r.push({ level:18, rarity:'uncommon', type:'egg', icon:REWARD_ICONS.egg,
+  r.push({ level:9, rarity:'uncommon', type:'egg', icon:REWARD_ICONS.egg,
     name:'Uncommon Egg', desc:'A Dino Park egg — hatch a random uncommon dinosaur' });
   /* Retired with Memory Match - see the follower track above. */
-  r.push({ level:10, rarity:'uncommon', type:'giveaway', icon:REWARD_ICONS.giveaway,
+  r.push({ level:5, rarity:'uncommon', type:'giveaway', icon:REWARD_ICONS.giveaway,
     name:'Sigils', desc:`+${sigils.uncommon} Sigils, spendable on cosmetics` });
-  r.push({ level:22, rarity:'uncommon', type:'giveaway', icon:REWARD_ICONS.giveaway,
+  r.push({ level:11, rarity:'uncommon', type:'giveaway', icon:REWARD_ICONS.giveaway,
     name:'Sigils', desc:`+${sigils.uncommon} Sigils, spendable on cosmetics` });
-  r.push({ level:28, rarity:'uncommon', type:'bingo', icon:REWARD_ICONS.bingo,
+  r.push({ level:14, rarity:'uncommon', type:'bingo', icon:REWARD_ICONS.bingo,
     name:'Bonus Bingo Card', desc:'An extra bingo card for Commander Bingo' });
-  r.push({ level:36, rarity:'rare', type:'egg', icon:REWARD_ICONS.egg,
+  r.push({ level:18, rarity:'rare', type:'egg', icon:REWARD_ICONS.egg,
     name:'Guaranteed Rare Egg', desc:'A Dino Park egg — guaranteed rare dinosaur' });
-  r.push({ level:42, rarity:'rare', type:'wildcard', icon:REWARD_ICONS.wildcard,
+  r.push({ level:21, rarity:'rare', type:'wildcard', icon:REWARD_ICONS.wildcard,
     name:'Wildcard Stamp', desc:'A wildcard stamp for Commander Bingo' });
-  r.push({ level:48, rarity:'rare', type:'dice', icon:REWARD_ICONS.dice,
+  r.push({ level:24, rarity:'rare', type:'dice', icon:REWARD_ICONS.dice,
     cosmeticId:'phyrexian',
     name:'Phyrexian Dice', desc:'Phyrexian mana symbols for Mana Clash' });
-  r.push({ level:55, rarity:'rare', type:'giveaway', icon:REWARD_ICONS.giveaway,
+  r.push({ level:28, rarity:'rare', type:'giveaway', icon:REWARD_ICONS.giveaway,
     name:'Sigils', desc:`+${sigils.rare} Sigils, spendable on cosmetics` });
-  r.push({ level:65, rarity:'rare', type:'skull-skin', icon:REWARD_ICONS.cosmetic,
+  r.push({ level:33, rarity:'rare', type:'skull-skin', icon:REWARD_ICONS.cosmetic,
     cosmeticId:'void',
     name:'Dark Altar Skin', desc:'The Void Skull theme for Skull Clicker' });
-  r.push({ level:85, rarity:'rare', type:'click-effect', icon:REWARD_ICONS.cosmetic,
+  r.push({ level:43, rarity:'rare', type:'click-effect', icon:REWARD_ICONS.cosmetic,
     cosmeticId:'void',
     name:'Void Click Effect', desc:'The Void Click effect for Skull Clicker' });
-  r.push({ level:95, rarity:'rare', type:'dice', icon:REWARD_ICONS.dice,
+  r.push({ level:48, rarity:'rare', type:'dice', icon:REWARD_ICONS.dice,
     cosmeticId:'phantom',
     name:'Phantom Dice Pack', desc:'Cosmetic phantom-themed dice for Mana Clash' });
-  r.push({ level:105, rarity:'mythic', type:'egg', icon:REWARD_ICONS.egg,
+  r.push({ level:53, rarity:'mythic', type:'egg', icon:REWARD_ICONS.egg,
     name:'Guaranteed Mutant Egg', desc:'A Dino Park egg — guaranteed mutant dinosaur' });
-  r.push({ level:115, rarity:'mythic', type:'skull-skin', icon:REWARD_ICONS.cosmetic,
+  r.push({ level:58, rarity:'mythic', type:'skull-skin', icon:REWARD_ICONS.cosmetic,
     cosmeticId:'eternal',
     name:'Eternal Darkness Skin', desc:'The Eternal Darkness theme for Skull Clicker' });
-  r.push({ level:130, rarity:'mythic', type:'dice', icon:REWARD_ICONS.dice,
+  r.push({ level:65, rarity:'mythic', type:'dice', icon:REWARD_ICONS.dice,
     cosmeticId:'fracture',
     name:'Reality Fracture Dice', desc:'Mythic animated dice for Mana Clash' });
   /* MY ROOM — one tenth of each set per month, from the month-keyed drip
@@ -323,7 +352,7 @@ function definePhamilyRewards(mk) {
   const ROOM_DRIP = roomDripFor(PHAMILY_ROOM_DRIPS, mk);
   for (const [lvl, pieceId] of ROOM_DRIP) {
     const label = ROOM_SETS[pieceId.replace(/-r\d+c\d+$/, '')];
-    r.push({ level:lvl, rarity: lvl < 50 ? 'common' : lvl < 100 ? 'uncommon' : 'rare',
+    r.push({ level:lvl, rarity: lvl < 25 ? 'common' : lvl < 50 ? 'uncommon' : 'rare',
       type:'room-piece', icon:REWARD_ICONS.room, cosmeticId:pieceId,
       name:`Room: ${label}`, desc:`A ${label} piece for My Room` });
   }
@@ -401,7 +430,7 @@ function defineMilestones(mk) {
   ];
   for (let i = 0; i < 10; i++) {
     ms.push({
-      level: (i + 1) * MILESTONE_INTERVAL,
+      level: MILESTONE_LEVELS[i],
       title: followerBundles[i][0],
       followerDesc: followerBundles[i][1],
       phamilyDesc: phamilyBundles[i][1],
@@ -425,7 +454,7 @@ function defineMilestones(mk) {
   return ms;
 }
 
-export { MILESTONE_INTERVAL };
+export { MILESTONE_LEVELS, MILESTONE_ART_IDS };
 
 /* The seasonal cosmetic theme active for a season month ('YYYY-MM'), or null.
    Names the theme in ONE place so the grant path (e.g. the themed

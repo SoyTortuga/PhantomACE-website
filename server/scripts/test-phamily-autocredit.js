@@ -131,30 +131,30 @@ check('the test clock is in October', MK, '2026-10');
 {
   const env = makeEnv();
   seedLive(env);
-  seedUser(env, USERS.viewer.user_id, { level: 2 });
+  seedUser(env, USERS.viewer.user_id, { level: 1 });
 
   const hb1 = await post(env, 'viewer', { action: 'heartbeat' });
   check('the heartbeat answers 200', hb1.status, 200);
   check('the level-2 follower giveaway reward is credited (2 entries)', ledgerEntries(env, USERS.viewer.user_id), 2);
-  check('and recorded on the ratchet', userData(env, USERS.viewer.user_id).giveawayCredited, ['2_follower_giveaway_common']);
+  check('and recorded on the ratchet', userData(env, USERS.viewer.user_id).giveawayCredited, ['1_follower_giveaway_common']);
 
   const hb2 = await post(env, 'viewer', { action: 'heartbeat' });
   check('a second heartbeat at the same level does NOT re-credit', ledgerEntries(env, USERS.viewer.user_id), 2);
-  check('and the ratchet is unchanged', userData(env, USERS.viewer.user_id).giveawayCredited, ['2_follower_giveaway_common']);
+  check('and the ratchet is unchanged', userData(env, USERS.viewer.user_id).giveawayCredited, ['1_follower_giveaway_common']);
 }
 
 /* ══ A2 — one heartbeat settles up every reached level at once ════════════ */
 {
   const env = makeEnv();
   seedLive(env);
-  seedUser(env, USERS.viewer.user_id, { level: 8 });
+  seedUser(env, USERS.viewer.user_id, { level: 4 });
 
   await post(env, 'viewer', { action: 'heartbeat' });
   /* Follower giveaway at 2, 5, 8 are all 'common' = 2 entries each. */
   check('reaching level 8 credits the 2/5/8 giveaway rewards (6 entries)', ledgerEntries(env, USERS.viewer.user_id), 6);
   check('and all three keys are on the ratchet',
     userData(env, USERS.viewer.user_id).giveawayCredited.slice().sort(),
-    ['2_follower_giveaway_common', '5_follower_giveaway_common', '8_follower_giveaway_common']);
+    ['1_follower_giveaway_common', '3_follower_giveaway_common', '4_follower_giveaway_common']);
   /* A non-sub never earns the phamily track. */
   check('no phamily-track giveaway key leaked onto a non-sub',
     userData(env, USERS.viewer.user_id).giveawayCredited.some(k => k.includes('_phamily_')), false);
@@ -165,25 +165,25 @@ check('the test clock is in October', MK, '2026-10');
 {
   const env = makeEnv();
   seedLive(env);
-  seedUser(env, USERS.sub.user_id, { level: 2 });
+  seedUser(env, USERS.sub.user_id, { level: 1 });
 
   await post(env, 'sub', { action: 'heartbeat' });
   check('a sub is credited on both tracks (2 + 5 = 7 entries)', ledgerEntries(env, USERS.sub.user_id), 7);
   check('both track keys are on the ratchet',
     userData(env, USERS.sub.user_id).giveawayCredited.slice().sort(),
-    ['2_follower_giveaway_common', '2_phamily_giveaway_uncommon']);
+    ['1_follower_giveaway_common', '1_phamily_giveaway_uncommon']);
 }
 
 /* ══ B — a manual claim of a giveaway reward does NOT add a second credit ══ */
 {
   const env = makeEnv();
   seedLive(env);
-  seedUser(env, USERS.viewer.user_id, { level: 2 });
+  seedUser(env, USERS.viewer.user_id, { level: 1 });
 
   await post(env, 'viewer', { action: 'heartbeat' });
   check('auto-credited once by the heartbeat', ledgerEntries(env, USERS.viewer.user_id), 2);
 
-  const claim = await post(env, 'viewer', { action: 'claim-reward', rewardKey: '2_follower_giveaway_common' });
+  const claim = await post(env, 'viewer', { action: 'claim-reward', rewardKey: '1_follower_giveaway_common' });
   check('a manual claim of a giveaway reward still answers 200', claim.status, 200);
   ok('and says it was auto-credited', claim.data.autoCredited === true);
   check('but adds NOTHING to the ledger', ledgerEntries(env, USERS.viewer.user_id), 2);
@@ -202,22 +202,22 @@ check('the test clock is in October', MK, '2026-10');
   /* A pre-feature row: giveaway keys sitting in claimedRewards, no
      giveawayCredited field, and no ledger yet. */
   seedUser(env, USERS.viewer.user_id, {
-    level: 8,
-    claimedRewards: ['2_follower_giveaway_common', '5_follower_giveaway_common', '8_follower_giveaway_common'],
+    level: 4,
+    claimedRewards: ['1_follower_giveaway_common', '3_follower_giveaway_common', '4_follower_giveaway_common'],
   });
 
   await post(env, 'viewer', { action: 'heartbeat' });
   check('an already-claimed giveaway reward is NOT credited again', ledgerEntries(env, USERS.viewer.user_id), 0);
   check('the ratchet is seeded from the prior claims',
     userData(env, USERS.viewer.user_id).giveawayCredited.slice().sort(),
-    ['2_follower_giveaway_common', '5_follower_giveaway_common', '8_follower_giveaway_common']);
+    ['1_follower_giveaway_common', '3_follower_giveaway_common', '4_follower_giveaway_common']);
 }
 
 /* ══ D — non-giveaway rewards still require a manual claim ════════════════ */
 {
   const env = makeEnv();
   seedLive(env);
-  seedUser(env, USERS.viewer.user_id, { level: 10 });
+  seedUser(env, USERS.viewer.user_id, { level: 5 });
 
   await post(env, 'viewer', { action: 'heartbeat' });
   check('the heartbeat granted no inventory items (giveaway only)', inventory(env, USERS.viewer.user_id).items.length, 0);
@@ -227,12 +227,12 @@ check('the test clock is in October', MK, '2026-10');
 
   /* A reward that is NOT Sigils still waits to be claimed by hand. The bingo
      card at 65 stands in for the card back that used to make this point. */
-  seedUser(env, USERS.viewer.user_id, { level: 65 });
+  seedUser(env, USERS.viewer.user_id, { level: 33 });
   await post(env, 'viewer', { action: 'heartbeat' });
   check('an item reward is not auto-granted',
     inventory(env, USERS.viewer.user_id).items.filter(i => i.type === 'bonus-card').length, 0);
 
-  const claim = await post(env, 'viewer', { action: 'claim-reward', rewardKey: '65_follower_bingo_rare' });
+  const claim = await post(env, 'viewer', { action: 'claim-reward', rewardKey: '33_follower_bingo_rare' });
   check('it still has to be claimed', claim.status, 200);
   check('and only then lands in the inventory',
     inventory(env, USERS.viewer.user_id).items.filter(i => i.type === 'bonus-card').length, 1);
