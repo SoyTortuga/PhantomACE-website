@@ -437,7 +437,11 @@ export { MILESTONE_INTERVAL };
    Names the theme in ONE place so the grant path (e.g. the themed
    milestone-badge art) can branch on it without re-deriving a table. A new
    theme month must be added both here and to the three theme maps above. */
-const SEASON_THEMES = { '2026-10': 'halloween', '2026-11': 'harvest' };
+/* Exported because the Sigil Shop's vault is DERIVED from this map: once a
+   month here has closed, its themed cosmetics go on sale so someone who
+   joined later can still get them. A second hand-kept list of past themes
+   would drift from this one the first time a theme month was added. */
+export const SEASON_THEMES = { '2026-10': 'halloween', '2026-11': 'harvest' };
 export function themeKeyFor(mk = monthKey()) {
   return SEASON_THEMES[String(mk)] || null;
 }

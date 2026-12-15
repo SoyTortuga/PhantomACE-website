@@ -167,6 +167,42 @@ export async function spendSigils(env, userId, count, reason) {
 }
 
 /**
+ * Give back Sigils taken by a spend that then failed.
+ *
+ * NOT addSigils. A refund is the reversal of a debit, not income: it restores
+ * `balance` and unwinds `spent`, and leaves `earned` exactly where it was.
+ * Refunding through addSigils instead would raise lifetime earnings, so a
+ * purchase that FAILED would advance badge progress — paying someone for a
+ * thing that did not happen.
+ *
+ * Best-effort by contract: the caller has already lost the item write, so
+ * this returning false is the end of the road, not something to retry.
+ *
+ * @returns {Promise<boolean>} whether the refund was written
+ */
+export async function refundSigils(env, userId, count, reason) {
+  const n = Math.floor(Number(count) || 0);
+  if (!userId || n <= 0) return false;
+
+  let done = false;
+
+  await env.MARKETPLACE.mutate(sigilKey(userId), (current) => {
+    const rec = current && current.userId ? current : blankRow(userId, '');
+
+    rec.balance = Number(rec.balance || 0) + n;
+    /* Never below zero: a refund of something this row has no record of
+       spending would otherwise leave a negative `spent`. */
+    rec.spent = Math.max(0, Number(rec.spent || 0) - n);
+    rec.history = [...(rec.history || []), { source: reason || 'refund', sigils: n, refund: true, at: Date.now() }].slice(-HISTORY_MAX);
+
+    done = true;
+    return rec;
+  });
+
+  return done;
+}
+
+/**
  * One user's purse. Returns a zeroed row rather than null for somebody who
  * has never earned any, so every caller can read `.balance` without a guard.
  */

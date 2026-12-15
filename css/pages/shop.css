@@ -1,0 +1,249 @@
+/* ══════════════════════════════════════════════
+   Sigil Shop — /shop
+
+   Tokened throughout so both themes flip. Depth from borders only: no
+   box-shadow, no side-rails, no blur.
+
+   Rarity colour appears here and ONLY on the rarity chip — it is the one
+   sanctioned exception to black/grey/red/white, and only ever to signal
+   rarity. It is never used on a button, a price or a card border.
+   ══════════════════════════════════════════════ */
+
+.shop-page {
+  padding-top: 8px;
+  padding-bottom: 64px;
+}
+
+.shop-note {
+  text-align: center;
+  color: var(--text-pri);
+  opacity: 0.6;
+  padding: 40px 0;
+  font-family: var(--font-ui);
+}
+
+/* ── The purse ───────────────────────────────── */
+.shop-purse {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.shop-purse-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.shop-purse-label {
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  opacity: 0.6;
+  color: var(--text-pri);
+}
+
+.shop-purse-count {
+  font-family: var(--font-display);
+  font-size: 3rem;
+  line-height: 1.1;
+  color: var(--red);
+}
+
+.shop-purse-note {
+  font-family: var(--font-ui);
+  color: var(--text-pri);
+  opacity: 0.7;
+  line-height: 1.6;
+  margin: 10px auto 0;
+  max-width: 540px;
+}
+
+.shop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* ── Sections ────────────────────────────────── */
+.shop-section { margin-bottom: 40px; }
+
+.shop-section-title {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  letter-spacing: 0.02em;
+  margin: 0 0 6px;
+  color: var(--text-pri);
+}
+
+.shop-section-lead {
+  font-family: var(--font-ui);
+  color: var(--text-pri);
+  opacity: 0.75;
+  line-height: 1.6;
+  margin: 0 0 20px;
+  max-width: 680px;
+}
+
+.shop-section-lead a { color: var(--red); }
+
+/* ── The grid ────────────────────────────────── */
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.shop-item {
+  display: flex;
+  flex-direction: column;
+  background: var(--gray-mid);
+  border: 1px solid var(--border-mid);
+  border-radius: 10px;
+  padding: 16px;
+}
+
+/* "Lit" comes from a brighter, thicker border — never a shadow. */
+.shop-item:hover { border-color: var(--gray-hi); }
+
+.shop-item-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.shop-item-name {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.2;
+  color: var(--text-pri);
+}
+
+/* THE ONE PLACE A RARITY COLOUR IS USED. Text colour on a chip, set from
+   --rarity-* by the JS; never a border, button or background. */
+.shop-item-rarity {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+.shop-item-type {
+  font-family: var(--font-ui);
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  opacity: 0.5;
+  color: var(--text-pri);
+  margin-bottom: 8px;
+}
+
+.shop-item-blurb {
+  font-family: var(--font-ui);
+  color: var(--text-pri);
+  opacity: 0.8;
+  line-height: 1.55;
+  margin: 0 0 14px;
+  flex: 1;
+}
+
+.shop-item-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.shop-item-price {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--text-pri);
+}
+
+.shop-item-unit {
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  opacity: 0.65;
+  margin-left: 5px;
+}
+
+.shop-item-price-was {
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  opacity: 0.55;
+  display: block;
+  letter-spacing: 0.04em;
+}
+
+/* ── Buy button ──────────────────────────────── */
+.shop-buy {
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  /* #fff literal: the fill is dark red in BOTH themes, so this text must not
+     flip to ink with the theme. */
+  color: #fff;
+  background: var(--red);
+  border: 1px solid var(--red);
+  border-radius: 999px;
+  padding: 8px 18px;
+  cursor: pointer;
+}
+
+.shop-buy:hover:not(:disabled) { background: var(--black); color: var(--red); }
+
+.shop-buy:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  background: transparent;
+  color: var(--text-pri);
+  border-color: var(--border-mid);
+}
+
+.shop-item-owned {
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-pri);
+  opacity: 0.6;
+}
+
+/* A bought/owned card recedes rather than disappearing — people like seeing
+   what they have. */
+.shop-item.is-owned { opacity: 0.6; }
+
+.shop-item-status {
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  color: var(--red);
+  margin: 10px 0 0;
+  min-height: 1.1em;
+}
+
+.shop-footnote {
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  color: var(--text-pri);
+  opacity: 0.6;
+  line-height: 1.6;
+  text-align: center;
+  max-width: 680px;
+  margin: 8px auto 0;
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+}
+
+@media (max-width: 600px) {
+  .shop-purse-count { font-size: 2.4rem; }
+  .shop-grid { grid-template-columns: 1fr; }
+}

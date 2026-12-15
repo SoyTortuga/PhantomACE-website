@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>try{if(localStorage.getItem("pham-theme")==="light")document.documentElement.setAttribute("data-theme","light");}catch(e){}</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Spend your Sigils on titles, name effects and banners - including past seasons from the vault.">
+  <link rel="icon" href="/assets/images/favicon.ico">
+  <title>Sigil Shop | PhantomACE</title>
+
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/reset.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/roles.css">
+  <link rel="stylesheet" href="/css/pages/shop.css">
+</head>
+<body data-page="shop">
+
+  <div id="site-header"></div>
+
+  <section class="page-hero">
+    <h1 class="page-hero-title">Sigil Shop</h1>
+    <p class="page-hero-subtitle">What all that bingo, clicking and watching was for</p>
+  </section>
+
+  <section class="page-container shop-page">
+
+    <!-- The purse. Always rendered; shows zeroes to a logged-out visitor. -->
+    <div class="card shop-purse" id="shopPurse">
+      <div class="shop-purse-main">
+        <span class="shop-purse-label">Your Sigils</span>
+        <span class="shop-purse-count" id="shopBalance">&mdash;</span>
+      </div>
+      <p class="shop-purse-note" id="shopPurseNote">
+        Earned from bingo, MTGBBB, the dailies, chat games, check-in streaks and Phamily Time.
+      </p>
+      <div class="shop-actions" id="shopGuestActions" hidden>
+        <button class="btn-primary" type="button" onclick="loginWithTwitch()">Log In with Twitch</button>
+      </div>
+    </div>
+
+    <div class="shop-note" id="shopLoading">Loading the shelves&hellip;</div>
+
+    <!-- Bought outright. -->
+    <section class="shop-section" id="shopSectionBase" hidden>
+      <h2 class="shop-section-title">On the shelf</h2>
+      <p class="shop-section-lead">Bought once and yours for good. Equip them from your <a href="/inventory.html">inventory</a>.</p>
+      <div class="shop-grid" id="shopGrid"></div>
+    </section>
+
+    <!-- Past seasons. -->
+    <section class="shop-section" id="shopSectionVault" hidden>
+      <h2 class="shop-section-title">The Vault</h2>
+      <p class="shop-section-lead">
+        Cosmetics from Phamily Time passes that have already closed. Nobody can earn these any
+        more, so if you turned up after that month they are only here. They cost half again as
+        much as a new one &mdash; the people holding them watched a whole month for it.
+      </p>
+      <div class="shop-grid" id="shopVaultGrid"></div>
+    </section>
+
+    <p class="shop-footnote">
+      The gold <strong>exclusive</strong> tier is never for sale, in the Vault included &mdash; it
+      exists to mean something couldn't be bought. The month that's running now stays pass-only too;
+      it joins the Vault once it's over.
+    </p>
+
+  </section>
+
+  <div id="site-footer"></div>
+
+  <script src="/js/cosmetic-variants.js" defer></script>
+  <script src="/js/auth.js" defer></script>
+  <script src="/js/components.js" defer></script>
+  <script src="/js/member-search.js" defer></script>
+  <script src="/js/nav.js" defer></script>
+  <script src="/js/notifications.js" defer></script>
+  <script src="/js/twitch.js" defer></script>
+  <script src="/js/pages/shop.js" defer></script>
+</body>
+</html>

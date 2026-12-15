@@ -26,7 +26,7 @@
    ══════════════════════════════════════════════ */
 
 import {
-  addSigils, spendSigils, getSigils, sigilKey,
+  addSigils, spendSigils, refundSigils, getSigils, sigilKey,
   SIGILS_BY_RARITY, sigilsForRarity, onRequestGet,
 } from '../../functions/api/sigils.js';
 
@@ -170,6 +170,32 @@ const sessionReq = (userId) => new Request('https://phantomace.tv/api/sigils', {
   await Promise.all(Array.from({ length: 12 }, (_, i) =>
     addSigils(env2, 'u4', 'Nyx', 5, `drop:${i}`)));
   check('twelve concurrent grants all land', (await getSigils(env2, 'u4')).balance, 60);
+}
+
+/* ══ 4b. REFUNDS ARE NOT INCOME ═════════════════ */
+{
+  const env = makeEnv();
+  await addSigils(env, 'r1', 'Nyx', 500, 'seed');
+  await spendSigils(env, 'r1', 200, 'shop:thing');
+
+  check('refunding restores the balance',
+    await refundSigils(env, 'r1', 200, 'shop-refund:thing'), true);
+
+  const purse = await getSigils(env, 'r1');
+  check('the balance is whole again', purse.balance, 500);
+  /* THE POINT OF A SEPARATE PRIMITIVE. Badges read `earned`; a refund that
+     raised it would let a FAILED purchase advance badge progress. */
+  check('lifetime earned did not move', purse.earned, 500);
+  check('and spent was unwound', purse.spent, 0);
+  ok('the row is marked a refund, not a grant',
+    purse.history[purse.history.length - 1].refund === true);
+
+  /* Refunding more than was ever spent must not leave `spent` negative. */
+  await refundSigils(env, 'r1', 50, 'odd');
+  check('spent never goes below zero', (await getSigils(env, 'r1')).spent, 0);
+
+  check('a zero refund is a no-op', await refundSigils(env, 'r1', 0, 'x'), false);
+  check('and so is a negative one', await refundSigils(env, 'r1', -5, 'x'), false);
 }
 
 /* ══ 5. THE RARITY TABLE ════════════════════════ */

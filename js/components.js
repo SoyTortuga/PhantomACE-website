@@ -92,6 +92,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <a href="/overlay-dashboard.html" class="account-menu-item account-menu-item-staff" id="accountMenuDashboard" hidden>🖥 Overlay Dashboard</a>
                 <a href="/profile" class="account-menu-item" id="accountMenuProfile">Profile</a>
                 <a href="/redeem.html" class="account-menu-item">Redeems</a>
+                <a href="/shop" class="account-menu-item">Sigil Shop</a>
                 <a href="/inventory.html" class="account-menu-item">Inventory</a>
                 <a href="/settings" class="account-menu-item" id="accountMenuSettings">Settings</a>
                 <button class="account-menu-item account-menu-item-danger" onclick="logout()">Logout</button>
