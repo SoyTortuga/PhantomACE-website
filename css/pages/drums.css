@@ -165,13 +165,6 @@
   margin-top: 0.4rem;
 }
 
-/* The request queue is not built yet. Dimmed and non-interactive rather
-   than hidden, so the plan is visible without the link lying about it. */
-.drum-cta.is-pending {
-  opacity: 0.5;
-  pointer-events: none;
-}
-
 /* ── Empty states ───────────────────────────────────────────────────── */
 
 .drum-empty {

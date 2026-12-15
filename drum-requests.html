@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>try{if(localStorage.getItem("pham-theme")==="light")document.documentElement.setAttribute("data-theme","light");}catch(e){}</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Put a song in the queue for the next PhantomACE drum stream.">
+  <link rel="icon" href="/assets/images/favicon.ico">
+  <title>Drum Requests | PhantomACE</title>
+
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/reset.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/roles.css">
+  <link rel="stylesheet" href="/css/pages/drum-requests.css">
+</head>
+<body data-page="drum-requests">
+
+  <div id="site-header"></div>
+
+  <section class="page-hero">
+    <h1 class="page-hero-title">Drum Requests</h1>
+    <p class="page-hero-subtitle">Put a song in the queue and watch it come up</p>
+  </section>
+
+  <section class="page-container dq-page">
+
+    <!-- Open/closed, and the form. Both are swapped out by the script. -->
+    <div class="card dq-ask" id="dqAsk">
+      <p class="dq-loading">Loading the queue&hellip;</p>
+    </div>
+
+    <!-- Playing right now. Hidden until something is. -->
+    <div class="card dq-now" id="dqNow" hidden></div>
+
+    <section class="dq-section">
+      <h2 class="dq-h2">In the queue</h2>
+      <div class="dq-list" id="dqList"></div>
+    </section>
+
+    <!-- Moderator controls. Hidden for everyone else, and the server
+         refuses these actions regardless of what the page shows. -->
+    <section class="dq-section" id="dqModWrap" hidden>
+      <h2 class="dq-h2">Running the queue</h2>
+      <div class="card dq-mod">
+        <div class="dq-mod-row">
+          <button class="btn-primary" id="dqOpenBtn" type="button">Open the queue</button>
+          <button class="btn-secondary" id="dqPlayBtn" type="button">Play next</button>
+          <button class="btn-secondary" id="dqDoneBtn" type="button">Finished</button>
+          <button class="btn-secondary" id="dqSkipBtn" type="button">Skip it</button>
+          <button class="btn-secondary" id="dqClearBtn" type="button">Clear pending</button>
+        </div>
+        <p class="dq-mod-note">
+          Mark a request <b>tipped</b> from its row when the tip lands in Streamlabs
+          &mdash; it moves ahead of the untipped ones, and ties stay in the order
+          they were asked. No money goes through this site; the tip happens on
+          Streamlabs and this only records that it did.
+        </p>
+      </div>
+    </section>
+
+    <section class="dq-section">
+      <h2 class="dq-h2">Already played</h2>
+      <div class="dq-history" id="dqHistory"></div>
+    </section>
+
+  </section>
+
+  <div id="site-footer"></div>
+
+  <script src="/js/cosmetic-variants.js" defer></script>
+  <script src="/js/auth.js" defer></script>
+  <script src="/js/components.js" defer></script>
+  <script src="/js/member-search.js" defer></script>
+  <script src="/js/nav.js" defer></script>
+  <script src="/js/notifications.js" defer></script>
+  <script src="/js/twitch.js" defer></script>
+  <script src="/js/pages/drum-requests.js" defer></script>
+</body>
+</html>

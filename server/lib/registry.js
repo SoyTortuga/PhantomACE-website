@@ -21,6 +21,11 @@
    skip to avoid treating the queue as a code record. */
 export const SINGLETONS = {
   // leaderboards (seven arrays, max 50 entries each)
+  /* The drum stream song queue - pending requests, what is playing, and a
+     capped history of what was played. 'none': a queue that expired
+     mid-stream would drop everyone's requests and the broadcaster would
+     have no idea why. The handler caps its own size instead. */
+  drum_queue:            { table: 'singletons', expiry: 'none' },
   sc_leaderboard:        { table: 'singletons', expiry: 'none' },
   /* Skull Clicker site-wide event (a cursed-skull frenzy), set on a hype
      train or by a moderator. 'none' — the in-value `until` is the real

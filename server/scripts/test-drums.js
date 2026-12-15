@@ -172,6 +172,17 @@ const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, '');
   }
 
   ok('no marketing filler', !/seamlessly|unlock your|next-generation|take it to the next level/i.test(html));
+
+  /* The request queue is built now, so the link must be live rather than
+     the dimmed placeholder it shipped as. */
+  ok('the request queue link points at the real page', /href="\/drum-requests"/.test(html));
+  ok('and is no longer dimmed', !/is-pending/.test(html));
+  ok('the page it points at exists',
+    fs.existsSync(path.join(REPO, 'drum-requests.html')));
+
+  /* The split that keeps money off this site is stated where people read
+     it, not only in a source comment. */
+  ok('the tip copy says the money stays on Streamlabs', /Streamlabs/.test(html));
 }
 
 /* ── 7. Nav ────────────────────────────────────────────────────────── */

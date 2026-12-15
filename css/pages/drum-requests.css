@@ -1,0 +1,291 @@
+/* ══════════════════════════════════════════════
+   DRUM REQUESTS — the song queue.
+
+   Tokens only, so it flips with the gothic light theme. Depth is borders:
+   no shadows, no blur, and the tipped row is marked with a full border and
+   a text chip rather than a coloured rail down its side.
+   ══════════════════════════════════════════════ */
+
+.dq-page {
+  padding-bottom: 4rem;
+}
+
+.dq-section {
+  margin-bottom: 2.75rem;
+}
+
+.dq-section[hidden] {
+  display: none;
+}
+
+.dq-h2 {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  color: var(--white);
+  margin: 0 0 0.6rem;
+}
+
+.dq-muted,
+.dq-loading {
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  color: var(--text-dim);
+  margin: 0 0 0.75rem;
+  line-height: 1.7;
+}
+
+.dq-fine {
+  font-size: 0.85rem;
+  margin: 0.9rem 0 0;
+}
+
+/* ── Ask box ────────────────────────────────────────────────────────── */
+
+.dq-ask {
+  padding: 1.4rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.dq-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.dq-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.dq-label {
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.dq-input {
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  color: var(--text-pri);
+  background: var(--gray-lo);
+  border: 1px solid var(--border-mid);
+  padding: 0.6rem 0.75rem;
+  width: 100%;
+}
+
+.dq-input:focus {
+  outline: none;
+  border-color: var(--red);
+}
+
+.dq-submit,
+.dq-login {
+  align-self: flex-start;
+}
+
+.dq-msg {
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  color: var(--red);
+  margin: 0;
+  min-height: 1.2em;
+}
+
+/* ── Now playing ────────────────────────────────────────────────────── */
+
+.dq-now {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1.2rem 1.4rem;
+  margin-bottom: 1.75rem;
+  border: 2px solid var(--red);
+}
+
+.dq-now[hidden] {
+  display: none;
+}
+
+.dq-now-label {
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  color: var(--red);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.dq-now-song {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--white);
+}
+
+.dq-now-by,
+.dq-now-note {
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  color: var(--text-dim);
+  margin: 0;
+}
+
+/* ── Queue rows ─────────────────────────────────────────────────────── */
+
+.dq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.dq-row {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr auto;
+  gap: 0.9rem;
+  align-items: center;
+  padding: 0.7rem 0.9rem;
+  background: var(--gray-mid);
+  border: 1px solid var(--border);
+}
+
+/* A tipped row is marked with a FULL border and a chip in its meta line.
+   Not a side rail — that accent bar is the one thing this project bans
+   outright. */
+.dq-row.is-tipped {
+  border-color: var(--red-dim);
+}
+
+.dq-pos {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  color: var(--text-dim);
+  text-align: center;
+}
+
+.dq-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.dq-song {
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  color: var(--text-pri);
+  overflow-wrap: anywhere;
+}
+
+.dq-meta,
+.dq-note {
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+
+/* A FILLED CHIP, not red text on the row background. Red-on-dark at this
+   size measured 3.92:1 — under AA — and this chip is the only thing marking
+   a request somebody paid for, so it is the last label that should be hard
+   to read. #fff is literal because the fill is dark red in BOTH themes. */
+.dq-tip-flag {
+  color: #fff;
+  background: var(--red);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.72rem;
+  padding: 0.1em 0.4em;
+}
+
+.dq-row-acts {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.dq-mini {
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  color: var(--text-sec);
+  background: var(--gray-lo);
+  border: 1px solid var(--border-mid);
+  padding: 0.3rem 0.6rem;
+  cursor: pointer;
+}
+
+.dq-mini:hover {
+  border-color: var(--red);
+  color: var(--white);
+}
+
+/* ── Moderator bar ──────────────────────────────────────────────────── */
+
+.dq-mod {
+  padding: 1.2rem 1.4rem;
+}
+
+.dq-mod-row {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.9rem;
+}
+
+.dq-mod-row button[disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.dq-mod-note {
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  line-height: 1.7;
+  margin: 0;
+  border-top: 1px solid var(--border);
+  padding-top: 0.8rem;
+}
+
+/* ── History ────────────────────────────────────────────────────────── */
+
+.dq-history {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.dq-hist-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ── Empty ──────────────────────────────────────────────────────────── */
+
+.dq-empty {
+  padding: 1.4rem 1.5rem;
+  text-align: center;
+}
+
+.dq-empty p {
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  color: var(--text-dim);
+  margin: 0;
+}
+
+/* ── Narrow ─────────────────────────────────────────────────────────── */
+
+@media (max-width: 600px) {
+  .dq-row {
+    grid-template-columns: 2rem 1fr;
+  }
+  .dq-row-acts {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .dq-now-song { font-size: 1.25rem; }
+}
