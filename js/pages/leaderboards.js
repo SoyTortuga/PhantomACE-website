@@ -2,9 +2,8 @@
   /* mana-clash-wins shares the Mana Clash TAB with mana-clash — two boards,
      one tab — so it has no tab button of its own. The 15- and 10-pair Memory
      Match boards likewise live inside the Memory Match tab. */
-  var BOARDS = ['skull-clicker', 'memory-match', 'memory-match-15', 'memory-match-10',
-                'commander-bingo',
-                'mana-clash', 'mana-clash-wins', 'pham-shock', 'mtgbbb'];
+  var BOARDS = ['skull-clicker', 'commander-bingo',
+                'mana-clash', 'mana-clash-wins', 'mtgbbb'];
 
   function esc(s) {
     var d = document.createElement('div');
@@ -58,7 +57,6 @@
   }
 
   function formatScore(game, score, scoreLog) {
-    if (game.indexOf('memory-match') === 0) return score + ' moves';
     if (game === 'commander-bingo') return score;
     if (game === 'skull-clicker') return formatBigScore(score, scoreLog);
     return score.toLocaleString();

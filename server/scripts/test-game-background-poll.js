@@ -65,12 +65,6 @@ const ok = (label, cond) => { if (cond) passed++; else failures.push(label); };
      /setInterval\(flushRaidDamage,\s*RAID_FLUSH_MS\)/.test(src));
 }
 
-/* ── Memory Match: a one-shot game, so it must NOT grow a poll loop ────── */
-{
-  const src = game('memory-match/index.html');
-  ok('memory-match: no setInterval poll loop (it fetches per action only)',
-     !/setInterval\s*\(/.test(src));
-}
 
 /* ── Report ──────────────────────────────────────────────────────────── */
 console.log('');

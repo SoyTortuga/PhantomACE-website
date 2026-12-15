@@ -119,8 +119,8 @@ ok('the page reads the hub endpoint', /\/api\/daily['"]/.test(js) || /fetch\('\/
 ok('the page reads/writes the Rite endpoint', /\/api\/daily\/rite/.test(js));
 
 /* The hub route and Rite route both exist and export handlers. */
-ok('CHALLENGES includes the Rite and Memory Match',
-  CHALLENGES.some(c => c.id === 'daily-rite') && CHALLENGES.some(c => c.id === 'memory-match'));
+ok('CHALLENGES includes the Rite',
+  CHALLENGES.some(c => c.id === 'daily-rite'));
 
 /* ══ 2. FRAMEWORK LOGIC ═════════════════════════ */
 const today = dayKey();

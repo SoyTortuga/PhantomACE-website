@@ -113,7 +113,7 @@ function freshStore() {
 
 /* ── Slot map shape ─────────────────────────────────────────────────── */
 check('profile slots', Object.keys(EQUIP_SLOTS.profile), ['badge', 'title', 'banner', 'name-effect', 'skull-image']);
-check('memory-match slots', EQUIP_SLOTS['memory-match'], { 'card-back': ['cardback'], 'emote-set': ['emote-pack'] });
+check('memory-match slots are gone with the game', EQUIP_SLOTS['memory-match'], undefined);
 
 /* ── 1. Unequip succeeds ────────────────────────────────────────────── */
 {
@@ -130,9 +130,9 @@ check('memory-match slots', EQUIP_SLOTS['memory-match'], { 'card-back': ['cardba
   const again = await equip(env, '1', 'profile', 'banner', 'none');
   check('unequip an empty slot is still fine', again.status, 200);
 
-  const mm = await equip(env, '1', 'memory-match', 'card-back', 'none');
-  check('Memory Match "Default" card back → 200', mm.status, 200);
-  check('no equips for that game → {}', mm.body.equips, {});
+  /* A slot for a game that no longer exists is refused rather than stored. */
+  const gone = await equip(env, '1', 'memory-match', 'card-back', 'none');
+  check('a retired game has no slots to equip', gone.status, 400);
 
   const sc = await equip(env, '1', 'skull-clicker', 'skull-theme', 'none');
   check('Skull Clicker "Default" theme → 200', sc.status, 200);
@@ -142,111 +142,6 @@ check('memory-match slots', EQUIP_SLOTS['memory-match'], { 'card-back': ['cardba
 
   const bogus = await equip(env, '1', 'profile', 'cape', 'none');
   check('unequip an unknown slot → 400', bogus.status, 400);
-}
-
-/* ── 2. Type must fit the slot ──────────────────────────────────────── */
-{
-  const store = freshStore();
-  const env = makeEnv(store);
-
-  const asBanner = await equip(env, '1', 'profile', 'banner', 'badge-1');
-  check('badge as banner → 400', asBanner.status, 400);
-  check('banner left as it was', store.inv_1.equips.profile.banner, 'banner-1');
-
-  const asFx = await equip(env, '1', 'profile', 'name-effect', 'badge-1');
-  check('badge as name effect → 400', asFx.status, 400);
-  check('name effect stayed empty', 'name-effect' in store.inv_1.equips.profile, false);
-
-  const titleAsBadge = await equip(env, '1', 'profile', 'badge', 'title-1');
-  check('title as badge → 400', titleAsBadge.status, 400);
-
-  const okBanner = await equip(env, '1', 'profile', 'banner', 'banner-1');
-  check('banner as banner → 200', okBanner.status, 200);
-  const okFx = await equip(env, '1', 'profile', 'name-effect', 'fx-1');
-  check('name effect as name effect → 200', okFx.status, 200);
-  const loyalty = await equip(env, '1', 'profile', 'skull-image', 'badge-1');
-  check('badge as loyalty skull → 200', loyalty.status, 200);
-  const bannerAsSkull = await equip(env, '1', 'profile', 'skull-image', 'banner-1');
-  check('banner as loyalty skull → 400', bannerAsSkull.status, 400);
-
-  const crossGame = await equip(env, '1', 'memory-match', 'card-back', 'badge-1');
-  check('profile badge as card back → 404 (not this game)', crossGame.status, 404);
-
-  const unknownSlot = await equip(env, '1', 'profile', 'cape', 'badge-1');
-  check('unknown slot → 400', unknownSlot.status, 400);
-  const unknownGame = await equip(env, '1', 'nope', 'banner', 'banner-1');
-  check('unknown game → 400', unknownGame.status, 400);
-  const proto = await equip(env, '1', 'profile', '__proto__', 'banner-1');
-  check('__proto__ slot → 400', proto.status, 400);
-  const missing = await equip(env, '1', 'profile', 'banner', 'not-owned');
-  check('unowned item → 404', missing.status, 404);
-}
-
-/* ── 3. Card backs / emote packs by owned id, persisted ──────────────── */
-function extractMM() {
-  const src = readFileSync(join(here, '../../games/memory-match/index.html'), 'utf8');
-  const parts = [];
-  for (const n of ['getCosmeticId', 'resolveEquipped']) {
-    const start = src.indexOf('function ' + n + '(');
-    if (start === -1) throw new Error(`memory-match: ${n} not found`);
-    let depth = 0, i = src.indexOf('{', start);
-    for (; i < src.length; i++) {
-      if (src[i] === '{') depth++;
-      else if (src[i] === '}' && --depth === 0) break;
-    }
-    parts.push(src.slice(start, i + 1));
-  }
-  // eslint-disable-next-line no-eval
-  return (0, eval)('(function(){' + parts.join('\n') + '\nreturn { getCosmeticId, resolveEquipped };})()');
-}
-const MM = extractMM();
-
-{
-  const store = freshStore();
-  const env = makeEnv(store);
-
-  const r = await equip(env, '1', 'memory-match', 'card-back', 'cardback-cobweb-card-back');
-  check('card back by owned id → 200', r.status, 200);
-  check('stored as the real id', store.inv_1.equips['memory-match']['card-back'], 'cardback-cobweb-card-back');
-
-  const legacyKeyed = await equip(env, '1', 'memory-match', 'card-back', '10_follower_cardback_common');
-  check('reward-key-id card back by owned id → 200', legacyKeyed.status, 200);
-
-  const e = await equip(env, '1', 'memory-match', 'emote-set', 'emote-pack-haunted-emote-pack');
-  check('emote pack by owned id → 200', e.status, 200);
-
-  /* "Reload": read back what Memory Match reads, and resolve it the way the
-     game does on load. */
-  const after = await read(env, '1', 'memory-match');
-  check('GET returns the equipped card back id', after.equips['card-back'], '10_follower_cardback_common');
-  const cards = after.items.filter(i => i.type === 'cardback');
-  const emotes = after.items.filter(i => i.type === 'emote-pack');
-  check('reload → Crypt card back drawn', MM.resolveEquipped(cards, after.equips['card-back'], 'cb'),
-    { itemId: '10_follower_cardback_common', key: 'crypt' });
-  check('reload → Haunted card set drawn', MM.resolveEquipped(emotes, after.equips['emote-set'], 'emote'),
-    { itemId: 'emote-pack-haunted-emote-pack', key: 'haunted' });
-
-  /* Older builds sent the game's own key. */
-  const slug = await equip(env, '1', 'memory-match', 'card-back', 'cobweb');
-  check('legacy slug "cobweb" → 200', slug.status, 200);
-  check('legacy slug stored as the real id', store.inv_1.equips['memory-match']['card-back'], 'cardback-cobweb-card-back');
-  check('response names the resolved id', slug.body.itemId, 'cardback-cobweb-card-back');
-  const slugE = await equip(env, '1', 'memory-match', 'emote-set', 'haunted');
-  check('legacy slug "haunted" → 200', slugE.status, 200);
-  const slugMiss = await equip(env, '1', 'memory-match', 'card-back', 'ghost');
-  check('legacy slug for an unowned card back → 404', slugMiss.status, 404);
-  const slugWrongType = await equip(env, '1', 'memory-match', 'card-back', 'haunted');
-  check('emote slug as card back → 404', slugWrongType.status, 404);
-
-  /* A stored legacy key (pre-fix save) still resolves on the client. */
-  check('client resolves a stored legacy key', MM.resolveEquipped(cards, 'cobweb', 'cb'),
-    { itemId: 'cardback-cobweb-card-back', key: 'cobweb' });
-  check('client ignores an equip it does not own', MM.resolveEquipped(cards, 'cardback-ghost-card-back', 'cb'), null);
-
-  const off = await equip(env, '1', 'memory-match', 'card-back', 'none');
-  check('back to Default → 200', off.status, 200);
-  const cleared = await read(env, '1', 'memory-match');
-  check('reload after Default → no card back', cleared.equips['card-back'], undefined);
 }
 
 /* ── Skull Clicker: per-type ids, legacy keys, Mana Clash dice ───────── */

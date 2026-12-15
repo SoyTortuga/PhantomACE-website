@@ -364,28 +364,6 @@ async function handleChatMessage(env, event, outbox = []) {
     return;
   }
 
-  /* !wind left | !wind right — a chatter nudges the wind during a PhamShock
-     Wind Night session. One step toward that side, clamped to range, one nudge
-     per chatter per cooldown (enforced in pham-wind-night.js — a bounded
-     counts-and-value record, no per-message log). No live session → a quiet
-     no-op. Silent like !hit / !clash: the overlay and the game's own wind gauge
-     are the feedback, and a reply per chatter would bury the channel during the
-     busy minute the wind is swinging. Also accepts l/r and </> as shorthand. */
-  if (parsed.command === '!wind') {
-    try {
-      const { windFromChat } = await import('../pham-wind-night.js');
-      await windFromChat(env, {
-        userId: event.chatter_user_id,
-        name: event.chatter_user_name || event.chatter_user_login,
-        arg: parsed.rest,
-      });
-    } catch (err) {
-      /* A broken wind nudge must not break chat commands. */
-      console.error('[pham-wind-night/chat]', err.message);
-    }
-    return;
-  }
-
   /* !catch — a chatter races to catch the live wild dino during a Dino Stream
      Safari. Their command adds them to the current spawn's catchers; when the
      catch window closes the winner (raffle or first, per the session's rule) is
@@ -537,24 +515,6 @@ async function handleChatMessage(env, event, outbox = []) {
     } catch (err) {
       /* A broken drum solo must not break chat commands. */
       console.error('[drum-solo/chat]', err.message);
-    }
-    return;
-  }
-
-  /* Twitch-plays Memory Match: chat votes the next card to turn over. One
-     vote per chatter per window, changeable while it is open. Silent — the
-     board is on the overlay and a line per vote would bury the channel. */
-  if (parsed.command === '!flip') {
-    try {
-      const { flipFromChat } = await import('../memory-match-chat.js');
-      await flipFromChat(env, {
-        userId: event.chatter_user_id,
-        name: event.chatter_user_name || event.chatter_user_login,
-        text: parsed.rest,
-      });
-    } catch (err) {
-      /* A broken board must not break chat commands. */
-      console.error('[memory-match-chat]', err.message);
     }
     return;
   }

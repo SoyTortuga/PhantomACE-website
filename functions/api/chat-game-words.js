@@ -37,7 +37,6 @@ export const WORDS = [
   { word: 'dino park', category: 'Site' },
   { word: 'skull clicker', category: 'Site' },
   { word: 'commander bingo', category: 'Site' },
-  { word: 'phamshock', category: 'Site' },
   { word: 'memory match', category: 'Site' },
   { word: 'phamathon', category: 'Site' },
   { word: 'mana burn', category: 'Site' },

@@ -79,17 +79,16 @@ const UID = '7';
   /* Driven with the shape each game's hook really sends. An achievement
      nothing can satisfy is the failure this whole file exists to prevent. */
   const plays = {
-    'memory-match': [
-      { type: 'game', pairs: 20, moves: 20 },                       // flawless
-      ...Array.from({ length: 49 }, () => ({ type: 'game', pairs: 20, moves: 30 })),
-      ...['d1', 'd2', 'd3', 'd4', 'd5'].map(dayKey => ({ type: 'daily', dayKey })),
+    'mtgbbb': [
+      { type: 'box', points: 3, blackout: false },                  // scores
+      ...Array.from({ length: 6 }, () => ({ type: 'box', points: 0, blackout: false })),
     ],
     'commander-bingo': [
       { type: 'game', bingos: 1, marked: 10 },
       { type: 'game', bingos: 12, marked: 25 },                     // blackout
       ...Array.from({ length: 8 }, () => ({ type: 'game', bingos: 0, marked: 3 })),
     ],
-    'pham-shock': Array.from({ length: 10 }, () => ({ type: 'match', won: true })),
+    'commander-bingo-run': Array.from({ length: 10 }, () => ({ type: 'game', bingos: 1, marked: 10 })),
     'mtgbbb': [
       { type: 'box', points: 40, blackout: false },
       { type: 'box', points: 10, blackout: true },
@@ -119,38 +118,25 @@ const UID = '7';
 /* ── Granted once, and a no-op event writes nothing ──────────────────── */
 {
   const env = makeEnv();
-  await recordAchievement(env, 'pham-shock', UID, { type: 'match', won: true });
-  check('one win grants First Shot', badges(env, UID), ['ps-first']);
+  await recordAchievement(env, 'commander-bingo', UID, { type: 'game', bingos: 1, marked: 10 });
+  check('one bingo grants Called', badges(env, UID), ['cb-first']);
 
   const invWrites = env.writes['inv_' + UID];
-  const rowWrites = env.writes[achKey('pham-shock', UID)];
+  const rowWrites = env.writes[achKey('commander-bingo', UID)];
 
   /* A second win advances progress (so the row writes) but grants nothing
      new, so the inventory must not be touched again. */
-  await recordAchievement(env, 'pham-shock', UID, { type: 'match', won: true });
-  check('a second win grants nothing more', badges(env, UID), ['ps-first']);
+  await recordAchievement(env, 'commander-bingo', UID, { type: 'game', bingos: 1, marked: 10 });
+  check('a second bingo grants nothing more', badges(env, UID), ['cb-first']);
   check('and does not rewrite the inventory', env.writes['inv_' + UID], invWrites);
-  ok('though it does advance progress', env.writes[achKey('pham-shock', UID)] > rowWrites);
+  ok('though it does advance progress', env.writes[achKey('commander-bingo', UID)] > rowWrites);
 
-  /* An event that changes nothing at all must not write either: a loss on a
-     streak already at zero. */
-  const after = env.writes[achKey('pham-shock', UID)];
-  await recordAchievement(env, 'pham-shock', UID, { type: 'match', won: false });
-  await recordAchievement(env, 'pham-shock', UID, { type: 'match', won: false });
-  check('a second consecutive loss changes nothing and writes nothing',
-    env.writes[achKey('pham-shock', UID)], after + 1);
-}
-
-/* ── A streak breaks, and the best is kept ───────────────────────────── */
-{
-  const env = makeEnv();
-  const m = (won) => recordAchievement(env, 'pham-shock', UID, { type: 'match', won });
-  await m(true); await m(true); await m(false);
-  ok('two then a loss is not a streak', !badges(env, UID).includes('ps-streak'));
-  await m(true); await m(true); await m(true);
-  ok('three in a row earns it', badges(env, UID).includes('ps-streak'));
-  await m(false);
-  ok('and losing afterwards does not take it away', badges(env, UID).includes('ps-streak'));
+  /* An event the family does not handle at all must not write: apply()
+     returns false, so there is nothing to store. */
+  const after = env.writes[achKey('commander-bingo', UID)];
+  await recordAchievement(env, 'commander-bingo', UID, { type: 'not-a-bingo-event' });
+  check('an unhandled event writes nothing',
+    env.writes[achKey('commander-bingo', UID)], after);
 }
 
 /* ── Added later, unlocked retroactively ─────────────────────────────── */
@@ -159,29 +145,29 @@ const UID = '7';
      already past a new achievement gets it on their next game rather than
      having to do it again. */
   const env = makeEnv();
-  for (let i = 0; i < 60; i++) {
-    await recordAchievement(env, 'memory-match', UID, { type: 'game', pairs: 20, moves: 30 });
+  for (let i = 0; i < 12; i++) {
+    await recordAchievement(env, 'commander-bingo', UID, { type: 'game', bingos: 0, marked: 3 });
   }
-  ok('fifty games earns Card Counter', badges(env, UID).includes('mm-fifty'));
+  ok('ten games earns Regular', badges(env, UID).includes('cb-ten'));
 
   /* Wipe the unlocked set but keep the progress — the state somebody would
      be in if the achievement had not existed when they played. */
-  const row = JSON.parse(env.store.get(achKey('memory-match', UID)));
+  const row = JSON.parse(env.store.get(achKey('commander-bingo', UID)));
   row.unlocked = {};
-  env.store.set(achKey('memory-match', UID), JSON.stringify(row));
+  env.store.set(achKey('commander-bingo', UID), JSON.stringify(row));
   const invRow = inv(env, UID);
-  invRow.items = invRow.items.filter(i => i.id !== 'mm-fifty');
+  invRow.items = invRow.items.filter(i => i.id !== 'cb-ten');
   env.store.set('inv_' + UID, JSON.stringify(invRow));
 
-  await recordAchievement(env, 'memory-match', UID, { type: 'game', pairs: 20, moves: 30 });
+  await recordAchievement(env, 'commander-bingo', UID, { type: 'game', bingos: 0, marked: 3 });
   ok('and standing progress re-earns it on the next game',
-    badges(env, UID).includes('mm-fifty'));
+    badges(env, UID).includes('cb-ten'));
 }
 
 /* ── Guests earn nothing: there is no inventory to grant into ─────────── */
 {
   const env = makeEnv();
-  const r = await recordAchievement(env, 'pham-shock', 'guest_abc', { type: 'match', won: true });
+  const r = await recordAchievement(env, 'commander-bingo', 'guest_abc', { type: 'game', bingos: 1, marked: 10 });
   check('a guest is refused', r.guest, true);
   check('and nothing is written at all', [...env.store.keys()], []);
 }
@@ -193,16 +179,16 @@ const UID = '7';
      a player off the end. The engine must touch only its own row and the
      inventory. */
   const env = makeEnv();
-  await recordAchievement(env, 'memory-match', UID, { type: 'game', pairs: 20, moves: 20 });
+  await recordAchievement(env, 'commander-bingo', UID, { type: 'game', bingos: 1, marked: 25 });
   const touched = [...env.store.keys()].sort();
   check('only the progress row and the inventory are written',
-    touched, [achKey('memory-match', UID), 'inv_' + UID].sort());
+    touched, [achKey('commander-bingo', UID), 'inv_' + UID].sort());
 }
 
 /* ── Badge ids are unique, and clear of the hand-minted ones ─────────── */
 {
   const rewards = allRewards();
-  check('nineteen badges across the six games', rewards.length, 19);
+  check('ten badges across the three games', rewards.length, 10);
   check('every id is unique', rewards.length, new Set(rewards.map(r => r.id)).size);
   ok('every one is a profile badge', rewards.every(r => r.game === 'profile' && r.type === 'badge'));
   ok('each names its artwork', rewards.every(r => r.image === `/assets/badges/${r.id}.png`));
@@ -233,10 +219,7 @@ const UID = '7';
   /* An engine nothing invokes grants nobody anything — the failure mode this
      project has hit repeatedly. */
   const hooks = [
-    ['functions/api/memory-match.js', "'memory-match'", 'a finished ranked game'],
-    ['functions/api/memory-match.js', "type: 'daily'", 'the daily puzzle'],
     ['functions/api/bingo/end.js', "'commander-bingo'", 'a finished bingo room'],
-    ['functions/api/pham-shock.js', "'pham-shock'", 'a settled match'],
     ['functions/api/mtgbbb/end.js', "'mtgbbb'", 'a finished box crack'],
   ];
   for (const [file, needle, what] of hooks) {
@@ -250,11 +233,6 @@ const UID = '7';
   const bingo = read('functions/api/bingo/end.js');
   ok('bingo skips guests the same way the leaderboard does',
     /startsWith\('u_'\)/.test(bingo) && /slice\(2\)/.test(bingo));
-
-  /* PhamShock must record losers too, or a streak could never break. */
-  const ps = read('functions/api/pham-shock.js');
-  ok('phamshock records every player, not only the winner',
-    /won: id === room\.winner/.test(ps));
 
   /* Every hook isolated: a badge must not be able to break a game write. */
   for (const [file] of hooks) {
@@ -290,8 +268,8 @@ const UID = '7';
   check('logged out is refused', anon.status, 401);
 
   const all = await get('');
-  check('all six games come back', (all.data.games || []).map(g => g.game),
-    ['memory-match', 'commander-bingo', 'pham-shock', 'mtgbbb', 'sss', 'drum-solo']);
+  check('all three games come back', (all.data.games || []).map(g => g.game),
+    ['commander-bingo', 'mtgbbb', 'drum-solo']);
 
   const one = await get('?game=mtgbbb');
   check('one game can be asked for', one.data.game, 'mtgbbb');
@@ -311,7 +289,7 @@ const UID = '7';
   const fresh = makeEnv();
   const res = await onRequestGet({
     env: fresh,
-    request: new Request('https://phantomace.tv/api/achievements?game=pham-shock', {
+    request: new Request('https://phantomace.tv/api/achievements?game=commander-bingo', {
       headers: { Cookie: 'pham_session=' + session },
     }),
   });

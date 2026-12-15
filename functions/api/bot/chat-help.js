@@ -46,8 +46,8 @@ async function get(env, key) {
    'mana_clash_vs_chat', and nothing anywhere could notice. */
 export const HELP_KEYS = [
   'bingo_current', 'bingo_chat', 'sc_raid', 'bone_tithe', 'mana_clash_vs_chat',
-  'pham_wind_night', 'dino_safari', 'mtgbbb_guess', 'r6_draft', 'chat_vote',
-  'mm_chat', 'maze_current', 'chat_scramble',
+  'dino_safari', 'mtgbbb_guess', 'r6_draft', 'chat_vote',
+  'maze_current', 'chat_scramble',
   /* Not a game: the current category, so !powerups is offered on the one
      stream where it means anything. Moon Sweepers' Bits Power-ups cannot be
      switched off by category (Twitch has no such API), so knowing whether
@@ -67,7 +67,7 @@ export const HELP_KEYS = [
 export async function playableNow(env, now = Date.now()) {
   const out = [];
 
-  const [bingoPtr, bingoCard, raid, tithe, clash, wind, safari, guess, draft, vote, mem, maze, scramble, category] =
+  const [bingoPtr, bingoCard, raid, tithe, clash, safari, guess, draft, vote, maze, scramble, category] =
     await Promise.all(HELP_KEYS.map(k => get(env, k)));
 
   if (bingoPtr && bingoPtr.code) out.push('!bingo');
@@ -79,7 +79,6 @@ export async function playableNow(env, now = Date.now()) {
      record sits at 'collecting' until something advances it, so without this
      the line would keep offering a vote that has already closed. */
   if (clash && clash.status === 'collecting' && now < clash.collectUntil) out.push('!clash');
-  if (wind && wind.status === 'active') out.push('!wind left/right');
 
   /* The Safari's two commands are mutually exclusive, and naming the wrong
      one is worse than naming neither — !catch between spawns does nothing. */
@@ -91,7 +90,6 @@ export async function playableNow(env, now = Date.now()) {
   if (guess && guess.status === 'open') out.push('!guess <card>');
   if (draft && draft.status === 'open') out.push('!op <operator>');
   if (vote && vote.status === 'open') out.push('!vote');
-  if (mem && mem.status === 'live') out.push('!flip <n>');
   if (maze && maze.status === 'active') out.push('up/down/left/right');
   /* 'running' only: during 'reveal' the word is already on screen. */
   if (scramble && scramble.status === 'running') out.push('just type your answer');

@@ -48,7 +48,6 @@ const ok = (label, cond) => check(label, !!cond, true);
 const GATED = [
   { file: 'js/pages/overlay-dino-safari.js',     game: 'dino-park',  server: 'functions/api/dino-safari.js' },
   { file: 'js/pages/overlay-mana-clash-chat.js', game: 'mana-clash', server: 'functions/api/mana-clash-chat.js' },
-  { file: 'js/pages/overlay-pham-wind.js',       game: 'phamshock',  server: 'functions/api/pham-wind-night.js' },
   { file: 'js/pages/overlay-maze.js',            game: 'maze',       server: 'functions/api/bot/maze.js' },
   { file: 'js/pages/overlay-scramble.js',        game: 'scramble',   server: 'functions/api/chat-game.js' },
   { file: 'js/pages/overlay-mtgbbb.js',          game: 'mtgbbb',     server: 'functions/api/mtgbbb/state.js' },

@@ -180,7 +180,6 @@ export const SINGLETONS = {
   bone_tithe:            { table: 'singletons', expiry: 'none' },
   mana_clash_vs_chat:    { table: 'singletons', expiry: 'real' },
   mana_clash_tournament: { table: 'singletons', expiry: 'real' },
-  pham_wind_night:       { table: 'singletons', expiry: 'real' },
   dino_safari:           { table: 'singletons', expiry: 'real' },
   /* The Drum Solo Meter — one chat-filled hype meter at a time (drum-solo.js).
      'real': the TTL reclaims an abandoned row, and the live status is
@@ -280,11 +279,9 @@ export const SINGLETONS = {
   bingo_chat:            { table: 'singletons', expiry: 'real' },
   /* Twitch-plays Memory Match: the live shared board. 'real' — a game nobody
      stopped clears itself rather than sitting on the overlay next stream. */
-  mm_chat:               { table: 'singletons', expiry: 'real' },
   /* Chat's own best moves per board size. 'none': a record that expires is
      not a record. Kept apart from the real Memory Match boards, which carry a
      monthly prize and are not comparable to a collective score. */
-  mm_chat_best:          { table: 'singletons', expiry: 'none' },
   /* The live chat vote (functions/api/chat-vote.js) — one question, any game.
      'real': the TTL clears a vote nobody closed before the stream ended. */
   chat_vote:             { table: 'singletons', expiry: 'real' },
@@ -368,7 +365,7 @@ export const FAMILIES = [
   { prefix: 'profile_',        table: 'profiles',         expiry: 'none' },
   { prefix: 'loginidx_',       table: 'profiles',         expiry: 'none' },
   /* rooms_{userId} — everything one person built in My Room. 'none': it is
-     their work. `rooms_` is nobody's prefix — mc_room_ and ps_room_ start
+     their work. `rooms_` is nobody's prefix — mc_room_ starts
      differently — so it needs no ordering care. */
   { prefix: 'rooms_',          table: 'rooms',            expiry: 'none' },
   { prefix: 'mtgbbb_set_',     table: 'mtgbbb_sets',      expiry: 'none' },
@@ -455,7 +452,6 @@ export const FAMILIES = [
      — earned cosmetics and streaks must never silently expire. */
   { prefix: 'mc_ach_',         table: 'singletons',       expiry: 'none' },
   { prefix: 'mc_room_',        table: 'mc_rooms',         expiry: 'real' },
-  { prefix: 'ps_room_',        table: 'ps_rooms',         expiry: 'real' },
   { prefix: 'bingo_',          table: 'bingo_rooms',      expiry: 'real' },
   { prefix: 'inv_',            table: 'inventories',      expiry: 'none' },
   /* sig_{userId} — the Sigil purse that replaced giveaway entries. On
@@ -512,11 +508,6 @@ export const FAMILIES = [
   /* The Daily Rite's crowd stat: rite_agg_<dayKey> is one tiny {total,correct}
      tally per Pacific day. One small row a day; persists for the % history. */
   { prefix: 'rite_agg_',       table: 'singletons',       expiry: 'none' },
-  /* Soup, Salad, or Sandwich daily: sss_<userId> is one player's day-scoped
-     calls (replaced each day by its day stamp, so no TTL needed); sss_agg_<day>
-     is the per-food crowd tally for the % stat. Both small, both persist. */
-  { prefix: 'sss_agg_',        table: 'singletons',       expiry: 'none' },
-  { prefix: 'sss_',            table: 'singletons',       expiry: 'none' },
   /* Cosmetic gift bell: a disposable per-recipient queue (gift_inbox_<userId>),
      read-and-cleared on the next inventory load; TTL is the backstop. */
   { prefix: 'gift_inbox_',     table: 'singletons',       expiry: 'real' },

@@ -1,7 +1,7 @@
 /* ══════════════════════════════════════════════
    DINO STREAM SAFARI — the overlay panel.
 
-   A standing panel, sibling to overlay-pham-wind.js, independent of everything
+   A standing panel, independent of everything
    else: it polls its own endpoint, /api/dino-safari, for the live Safari and
    draws the current wild dino, the catch countdown, and the winner when a spawn
    resolves. The server spawns, times and resolves everything; this only draws.

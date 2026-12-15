@@ -62,7 +62,6 @@
          never matched the colon prefix above and read as a bare fallback. */
       if (src.startsWith('mtgbbb-guess:')) return 'Called the rare';
       if (src === 'bingo-chat') return "Chat's bingo card";
-      if (src === 'memory-match-chat') return 'Twitch Plays Memory';
       if (src === 'chat-vote') return 'Chat vote';
       if (src.startsWith('quest:')) return 'Weekly quest';
       if (src === 'chat-scramble') return 'Chat scramble';

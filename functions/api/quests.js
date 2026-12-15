@@ -8,7 +8,6 @@
      checkin-days   ci_<userId>.streams, filtered to this ISO week (Pacific)
      watch-days     pt_<userId>_<month>.attendance days that fall in this week
      watch-hours    the same attendance, summed
-     memory-best    the lb_memory_match board row, if set this week
      room-visits    roomvisits_<userId>_<weekKey> — OPTIONAL, C3's to write.
                     Read defensively (try/catch → 0) so this route never
                     depends on C3 having shipped or registered its prefix.
@@ -61,7 +60,7 @@ function questKey(userId, wk) { return `quest_${userId}_${wk}`; }
    week key so the set is stable for everyone all week and shifts on the roll.
 
    Every quest counts UP toward an integer goal; completed when progress >=
-   goal. The memory-match achievement ("≤ N moves") is modelled the same way:
+   goal. A "≤ N" target is modelled the same way:
    progress is 1 when the board shows a qualifying run this week, else 0. */
 export const CATALOG = [
   { id: 'answer-call', signal: 'checkin-days', goal: 3, reward: { type: 'entries', amount: 5 },
@@ -70,19 +69,12 @@ export const CATALOG = [
     title: 'Keep the Vigil', desc: 'Watch 6 hours this week for an hour of pass time.' },
   { id: 'faithful', signal: 'watch-days', goal: 4, reward: { type: 'entries', amount: 4 },
     title: 'Faithful Attendance', desc: 'Watch on 4 different days this week.' },
-  { id: 'steel-trap', signal: 'memory-best', goal: 1, meta: { moves: 24 }, reward: { type: 'entries', amount: 6 },
-    title: 'Steel Trap', desc: 'Clear a 20-pair Memory Match in 24 moves or fewer this week.' },
   { id: 'unbroken', signal: 'checkin-days', goal: 5, reward: { type: 'entries', amount: 10 },
     title: 'Unbroken', desc: 'Check in on 5 stream days this week.' },
   /* C3 (Room Crawl) writes roomvisits_<userId>_<weekKey>; until then this
      reads 0 and simply cannot be completed. Harmless, and ready to light up. */
   { id: 'wandering-soul', signal: 'room-visits', goal: 3, reward: { type: 'entries', amount: 4 },
     title: 'Wandering Soul', desc: 'Visit 3 Phamily rooms this week.' },
-  /* Playing, as opposed to playing WELL — Steel Trap already rewards the
-     latter and only the best few can reach it. Counted from the per-player
-     weekly row, so it works at any rank. */
-  { id: 'ten-thousand-hands', signal: 'memory-games', goal: 5, reward: { type: 'entries', amount: 3 },
-    title: 'Ten Thousand Hands', desc: 'Finish 5 ranked Memory Match games this week.' },
   /* The forums are the one community feature a quest can point at, and the
      count comes from the posts table rather than anything a client says.
      Deleted posts do not count, so posting and deleting cannot farm it. */
@@ -154,39 +146,6 @@ async function checkinDays(env, userId, wk) {
 }
 
 /**
- * One player's Memory Match week: how many ranked games, and the best of
- * them. Written by memory-match on every recorded run.
- *
- * THIS USED TO READ THE LEADERBOARD, twice over badly. First it read
- * `updatedAt`, which only moves when a run IMPROVES the all-time record, so
- * anyone already at or under the target could never complete Steel Trap
- * however many qualifying games they played. Then it read a `weekBest` field
- * stamped onto the leaderboard row — better, but that board is capped at 50
- * rows, so a player outside the cap had no row and therefore no progress:
- * the same quest, impossible again, for a different group of people.
- *
- * A row of their own has neither problem. A player with no row has simply
- * not played this week.
- */
-async function memoryWeek(env, userId, wk) {
-  try {
-    const { weekKeyFor } = await import('./memory-match.js');
-    const row = await env.MARKETPLACE.get(weekKeyFor(userId, wk), 'json');
-    if (row && row.wk === wk) return row;
-  } catch { /* an unreadable row is "nothing yet", never a 500 */ }
-  return { wk, games: 0, bestMoves: null };
-}
-
-async function memoryBestThisWeek(env, userId, wk, maxMoves) {
-  const w = await memoryWeek(env, userId, wk);
-  return w.bestMoves != null && Number(w.bestMoves) <= maxMoves ? 1 : 0;
-}
-
-async function memoryGamesThisWeek(env, userId, wk) {
-  return Number((await memoryWeek(env, userId, wk)).games) || 0;
-}
-
-/**
  * Posts this person made in the forums this week, deleted ones excluded.
  *
  * Counted in SQL rather than from anything a client reports. Deleted posts
@@ -248,9 +207,7 @@ async function computeProgress(env, userId, wk, quest) {
     case 'checkin-days': return await checkinDays(env, userId, wk);
     case 'watch-days':   return (await watchDaysAndHours(env, userId, wk)).days;
     case 'watch-hours':  return Math.floor((await watchDaysAndHours(env, userId, wk)).hours);
-    case 'memory-best':  return await memoryBestThisWeek(env, userId, wk, (quest.meta && quest.meta.moves) || 24);
     case 'room-visits':  return await roomVisits(env, userId, wk);
-    case 'memory-games': return await memoryGamesThisWeek(env, userId, wk);
     case 'forum-posts':  return await forumPostsThisWeek(env, userId, wk);
     default:             return 0;
   }

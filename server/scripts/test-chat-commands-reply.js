@@ -165,7 +165,6 @@ const BOT = {
   });
   const r = await say(env, '!commands');
   const line = r.sent[0] || '';
-  ok('Memory Match is offered', /!flip/.test(line));
   ok('the raid boss is offered', /!hit/.test(line));
   ok('Streamer vs Chat is offered', /!clash/.test(line));
   ok('and a mode that is NOT running is not', !/!catch/.test(line));
@@ -211,7 +210,6 @@ const BOT = {
   const owners = [
     ['../../functions/api/mana-clash-chat.js', 'CLASH_KEY'],
     ['../../functions/api/dino-safari.js', 'SAFARI_KEY'],
-    ['../../functions/api/pham-wind-night.js', 'WIND_NIGHT_KEY'],
   ];
   for (const [mod, name] of owners) {
     const value = (await import(mod))[name];

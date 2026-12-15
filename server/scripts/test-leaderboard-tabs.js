@@ -64,8 +64,6 @@ ok('the page has tabs', tabs.length > 3);
 /* ── Boards with no tab of their own, and why ────────────────────────── */
 const NO_TAB_OF_ITS_OWN = {
   'mana-clash-wins': 'shares the Mana Clash tab with mana-clash',
-  'memory-match-15': 'lives inside the Memory Match tab',
-  'memory-match-10': 'lives inside the Memory Match tab',
   'phamily-time': 'a derived view, read from the pt_ rows by the community board above the tabs',
 };
 

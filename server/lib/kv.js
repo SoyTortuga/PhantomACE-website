@@ -211,7 +211,7 @@ export function createKVStore(pool) {
   /**
    * One query instead of list()-then-N-gets. game-activity.js does that
    * N+1 across three prefixes on every poll from every open game page;
-   * mana-clash.js and pham-shock.js do the same for their room browsers.
+   * mana-clash.js does the same for its room browser.
    */
   async function listValues(options = {}) {
     const prefix = options.prefix || '';

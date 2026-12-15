@@ -206,10 +206,6 @@ export const EQUIP_SLOTS = Object.freeze({
     'name-effect': ['name-effect'],
     'skull-image': ['badge'],
   },
-  'memory-match': {
-    'card-back': ['cardback'],
-    'emote-set': ['emote-pack'],
-  },
   'skull-clicker': {
     'skull-theme': ['skull-skin', 'cosmetic'],
     'click-effect': ['click-effect', 'cosmetic'],
@@ -219,7 +215,7 @@ export const EQUIP_SLOTS = Object.freeze({
   },
 });
 
-const LEGACY_SLUG_GAMES = ['memory-match', 'skull-clicker'];
+const LEGACY_SLUG_GAMES = ['skull-clicker'];
 
 function slotTypes(game, slot) {
   const g = Object.prototype.hasOwnProperty.call(EQUIP_SLOTS, game) ? EQUIP_SLOTS[game] : null;
