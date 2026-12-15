@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>try{if(localStorage.getItem("pham-theme")==="light")document.documentElement.setAttribute("data-theme","light");}catch(e){}</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="PhantomACE behind the kit - clips, the gear, and how to book a session.">
+  <link rel="icon" href="/assets/images/favicon.ico">
+  <title>Drums | PhantomACE</title>
+
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/reset.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/roles.css">
+  <link rel="stylesheet" href="/css/pages/drums.css">
+</head>
+<body data-page="drums">
+
+  <div id="site-header"></div>
+
+  <section class="page-hero">
+    <h1 class="page-hero-title">Drums</h1>
+    <p class="page-hero-subtitle">Behind the kit &mdash; the playing, the gear, and the noise chat makes</p>
+  </section>
+
+  <section class="page-container drum-page">
+
+    <!-- ══ THE PLAYING ════════════════════════════════════════════════
+         Rendered from the CLIPS array in js/pages/drums.js. Empty array
+         shows the placeholder card instead of a broken grid. -->
+    <section class="drum-section">
+      <h2 class="drum-h2">The playing</h2>
+      <p class="drum-lead" id="drumClipsLead">Loading&hellip;</p>
+      <div class="drum-clips" id="drumClips"></div>
+    </section>
+
+    <!-- ══ THE KIT ════════════════════════════════════════════════════ -->
+    <section class="drum-section">
+      <h2 class="drum-h2">The kit</h2>
+      <p class="drum-lead">What the noise is actually coming out of.</p>
+      <div class="drum-gear" id="drumGear"></div>
+    </section>
+
+    <!-- ══ THE DRUMMER ════════════════════════════════════════════════ -->
+    <section class="drum-section">
+      <h2 class="drum-h2">The drummer</h2>
+      <div class="card drum-bio" id="drumBio"></div>
+    </section>
+
+    <!-- ══ CHAT'S PART ════════════════════════════════════════════════
+         Not a placeholder: the Drum Solo Meter is already built and runs
+         on stream, so this section describes a real thing. -->
+    <section class="drum-section">
+      <h2 class="drum-h2">What chat does during a solo</h2>
+      <div class="drum-pair">
+        <div class="card drum-feature">
+          <h3 class="drum-h3">The Solo Meter</h3>
+          <p>
+            When a solo starts, a hype meter goes up on the overlay with a countdown
+            on it. Chat fills it by spamming <b>!solo</b> &mdash; and there is a
+            per-person cooldown, so one person mashing the key cannot fill it alone.
+            It takes a room.
+          </p>
+          <p>
+            Fill it before the countdown runs out and the overlay throws a
+            celebration. Miss it and nothing bad happens; the panel just clears.
+            There is no &ldquo;streamer wins&rdquo; version of this.
+          </p>
+          <p class="drum-note">
+            Turning up at all earns credit, whether the meter fills or not &mdash;
+            three solos gets you <b>Snare Line</b>, then Tenor Line at ten, Bass Line
+            at twenty-five and <b>Drum Major</b> at fifty.
+            <a href="/community-leaderboards.html">See who is where</a>.
+          </p>
+        </div>
+        <div class="card drum-feature">
+          <h3 class="drum-h3">Request a song</h3>
+          <p>
+            Drum streams take requests. Put one in the queue on the site and it shows
+            up on the broadcaster's screen in order &mdash; no need to catch the right
+            moment in chat and hope it gets seen.
+          </p>
+          <p class="drum-note">The request page is next on the build list.</p>
+          <a class="btn-primary drum-cta is-pending" href="/drum-requests" aria-disabled="true">Request queue</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ BOOKING ════════════════════════════════════════════════════ -->
+    <section class="drum-section">
+      <h2 class="drum-h2">Booking</h2>
+      <div class="card drum-booking" id="drumBooking"></div>
+    </section>
+
+  </section>
+
+  <div id="site-footer"></div>
+
+  <script src="/js/cosmetic-variants.js" defer></script>
+  <script src="/js/auth.js" defer></script>
+  <script src="/js/components.js" defer></script>
+  <script src="/js/member-search.js" defer></script>
+  <script src="/js/nav.js" defer></script>
+  <script src="/js/notifications.js" defer></script>
+  <script src="/js/twitch.js" defer></script>
+  <script src="/js/pages/drums.js" defer></script>
+</body>
+</html>

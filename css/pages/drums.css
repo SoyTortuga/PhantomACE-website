@@ -1,0 +1,198 @@
+/* ══════════════════════════════════════════════
+   DRUMS — the musician page.
+
+   Every surface and every line comes from a token in variables.css, so the
+   page flips with the gothic light theme without a single override here.
+   No box-shadow, no blur, no coloured side rails: depth is borders only.
+   ══════════════════════════════════════════════ */
+
+.drum-page {
+  padding-bottom: 4rem;
+}
+
+.drum-section {
+  margin-bottom: 3.5rem;
+}
+
+.drum-section[hidden] {
+  display: none;
+}
+
+.drum-h2 {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  color: var(--white);
+  margin: 0 0 0.35rem;
+  letter-spacing: 0.02em;
+}
+
+.drum-h3 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--white);
+  margin: 0 0 0.6rem;
+}
+
+.drum-lead {
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  color: var(--text-dim);
+  margin: 0 0 1.25rem;
+}
+
+/* ── Clips ──────────────────────────────────────────────────────────── */
+
+.drum-clips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.25rem;
+}
+
+.drum-clip {
+  margin: 0;
+  border: 1px solid var(--border);
+  background: var(--gray-mid);
+}
+
+/* A fixed 16:9 box so the grid does not jump as each iframe loads. */
+.drum-clip-frame {
+  position: relative;
+  width: 100%;
+  padding-top: 56.25%;
+  background: var(--gray-lo);
+  border-bottom: 1px solid var(--border);
+}
+
+.drum-clip-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.drum-clip-cap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.75rem 0.9rem;
+}
+
+.drum-clip-title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  color: var(--white);
+}
+
+.drum-clip-note {
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+/* ── Gear ───────────────────────────────────────────────────────────── */
+
+.drum-gear {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.25rem;
+}
+
+.drum-gear-group {
+  padding: 1.1rem 1.25rem;
+}
+
+.drum-gear-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  color: var(--text-sec);
+  line-height: 1.75;
+}
+
+/* ── Bio, features, booking ─────────────────────────────────────────── */
+
+.drum-bio,
+.drum-feature,
+.drum-booking {
+  padding: 1.4rem 1.5rem;
+}
+
+.drum-bio p,
+.drum-feature p,
+.drum-booking p {
+  font-family: var(--font-ui);
+  font-size: 0.98rem;
+  color: var(--text-sec);
+  line-height: 1.75;
+  margin: 0 0 0.9rem;
+}
+
+.drum-bio p:last-child,
+.drum-feature p:last-child,
+.drum-booking p:last-child {
+  margin-bottom: 0;
+}
+
+.drum-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.drum-note {
+  font-size: 0.88rem !important;
+  color: var(--text-dim) !important;
+  border-top: 1px solid var(--border);
+  padding-top: 0.8rem;
+  margin-top: 1rem !important;
+}
+
+.drum-does {
+  margin: 0 0 1.1rem;
+  padding-left: 1.1rem;
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  color: var(--text-sec);
+  line-height: 1.8;
+}
+
+.drum-cta {
+  display: inline-block;
+  margin-top: 0.4rem;
+}
+
+/* The request queue is not built yet. Dimmed and non-interactive rather
+   than hidden, so the plan is visible without the link lying about it. */
+.drum-cta.is-pending {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* ── Empty states ───────────────────────────────────────────────────── */
+
+.drum-empty {
+  padding: 1.6rem 1.5rem;
+  text-align: center;
+}
+
+.drum-empty p,
+.drum-placeholder {
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  color: var(--text-dim);
+  margin: 0;
+}
+
+/* ── Narrow ─────────────────────────────────────────────────────────── */
+
+@media (max-width: 600px) {
+  .drum-h2 { font-size: 1.6rem; }
+  .drum-section { margin-bottom: 2.5rem; }
+  .drum-clips,
+  .drum-gear,
+  .drum-pair { grid-template-columns: 1fr; }
+}

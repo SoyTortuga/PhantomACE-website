@@ -14,6 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <nav class="site-nav" id="siteNav">
             <a href="/" data-page="home">Home</a>
             <a href="/about.html" data-page="about">About</a>
+            <a href="/drums" data-page="drums">Drums</a>
             <div class="nav-has-sub" data-page="events">
               <a href="/events.html" data-page="events">Events</a>
               <div class="nav-submenu">
@@ -134,6 +135,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <nav class="footer-links">
             <a href="/">Home</a>
             <a href="/about.html">About</a>
+            <a href="/drums">Drums</a>
             <a href="/events.html">Events</a>
             <a href="/sigils">Sigils</a>
             <a href="/redeem.html">Redeem Code</a>
