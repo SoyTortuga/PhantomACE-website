@@ -24,7 +24,7 @@
    ══════════════════════════════════════════════ */
 
 import * as phamilyTime from '../../functions/api/phamily-time.js';
-import { ledgerKey } from '../../functions/api/giveaway-entries.js';
+import { sigilKey } from '../../functions/api/sigils.js';
 
 /* ── A clock the tests control ───────────────────────────────────────
    Every month-dependent behaviour here — the themed October table, the
@@ -237,8 +237,8 @@ check('the test clock is in October', MK, '2026-10');
      auto-credit path itself is covered by test-phamily-autocredit.js.) */
   const ga = await many({ action: 'claim-reward', rewardKey: '2_follower_giveaway_common' });
   check('every parallel giveaway claim answers 200 as a no-op', ga.every(r => r.status === 200), true);
-  check('and no manual claim wrote anything to the ledger',
-    env._store.get(ledgerKey(uid, MK)), undefined);
+  check('and no manual claim wrote anything to the purse',
+    env._store.get(sigilKey(uid)), undefined);
 
   const ms = await many({ action: 'claim-milestone', milestoneLevel: 15 });
   check('six parallel milestone claims: exactly one succeeds', ms.filter(r => r.status === 200).length, 1);
@@ -497,9 +497,9 @@ check('the test clock is in October', MK, '2026-10');
   check('the heartbeat records the display name on the row', userData(env, uid).displayName, 'Subby');
   ok('and still credits time in the same write', userData(env, uid).hours > 12);
 
-  /* An old row with no name, whose owner has a giveaway ledger row. */
+  /* An old row with no name, whose owner has a Sigil purse row. */
   seedUser(env, '777', { level: 30 });
-  env._store.set(ledgerKey('777', MK), JSON.stringify({ userId: '777', username: 'LedgerName', month: MK, entries: 3, history: [] }));
+  env._store.set(sigilKey('777'), JSON.stringify({ userId: '777', username: 'LedgerName', balance: 3, earned: 3, spent: 0, history: [] }));
   /* And one with nothing anywhere. */
   seedUser(env, '888', { level: 5 });
 

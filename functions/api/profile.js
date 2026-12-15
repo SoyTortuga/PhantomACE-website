@@ -20,7 +20,7 @@
    ══════════════════════════════════════════════ */
 
 import { knownTheme } from './cosmetics.js';
-import { monthKey } from './giveaway-entries.js';
+import { monthKey } from './season-time.js';
 import { softRead } from './soft-read.js';
 
 function json(data, status = 200) {

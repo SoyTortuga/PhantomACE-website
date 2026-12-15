@@ -27,10 +27,15 @@ function isAuthorizedSender(env, event) {
   return badges.some(b => b.set_id === 'broadcaster' || b.set_id === 'moderator');
 }
 
-/* ── !entries ────────────────────────────────────────────────────────────
+/* ── !sigils (and !entries, the old name) ───────────────────────────────
    Tells a viewer their own standing. The whole point is the people who
-   never open the site: the ledger is invisible to them otherwise, and an
+   never open the site: the purse is invisible to them otherwise, and an
    invisible reward system may as well not exist.
+
+   !entries STAYS as an alias deliberately. Viewers have been typing it for
+   months and muscle memory does not read changelogs — retiring the word
+   would answer those people with silence, which is the exact impression the
+   per-asker cooldown below exists to avoid.
 
    Rate-limited per asker rather than globally. A global cooldown would mean
    the second person to ask in the same few seconds gets silence and no idea
@@ -51,20 +56,20 @@ async function handleEntriesCommand(env, event) {
   if (last && last.at > Date.now() - ENTRIES_COOLDOWN_MS) return;
   await env.MARKETPLACE.put(key, JSON.stringify({ at: Date.now() }), { expirationTtl: 120 });
 
-  const [{ getGiveawaySummary }, { getCheckinStats }, { sendChatMessage }] = await Promise.all([
-    import('../giveaway-entries.js'),
+  const [{ getSigils }, { getCheckinStats }, { sendChatMessage }] = await Promise.all([
+    import('../sigils.js'),
     import('../checkin-rewards.js'),
     import('./send-chat.js'),
   ]);
 
-  const summary = await getGiveawaySummary(env, { user_id: userId });
-  const mine = (summary.you && summary.you.entries) || 0;
+  const purse = await getSigils(env, userId);
+  const mine = purse.balance;
   const stats = await getCheckinStats(env, userId);
 
   /* No link. The bot is a moderator now, so a link filter would not block
      it — but this fires many times a stream, and a URL on every reply is
      still noise nobody asked for. */
-  let msg = `@${name} — ${mine} ${mine === 1 ? 'entry' : 'entries'} in this month's giveaway`;
+  let msg = `@${name} — ${mine} ${mine === 1 ? 'Sigil' : 'Sigils'} to spend`;
   if (stats.streak > 0) {
     msg += ` · ${stats.streak}-stream check-in streak`;
   }
@@ -283,9 +288,9 @@ async function handleChatMessage(env, event, outbox = []) {
 
   /* ── PUBLIC COMMANDS ────────────────────────────────────────────────────
      Checked BEFORE the moderator gate. Every command used to sit behind it,
-     which is correct for !drop and would have made !entries answer only the
+     which is correct for !drop and would have made !sigils answer only the
      three people who least need to ask. */
-  if (parsed.command === '!entries') {
+  if (parsed.command === '!sigils' || parsed.command === '!entries') {
     outbox.push(() => handleEntriesCommand(env, event));
     return;
   }

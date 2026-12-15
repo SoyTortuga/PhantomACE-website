@@ -303,6 +303,11 @@ export const SINGLETONS = {
      shipped is honoured until it expires. Exact keys resolve before prefixes, so
      this cannot be mistaken for a month. */
   giveaway_monthly_winner: { table: 'singletons', expiry: 'real' },
+  /* Which months of the retired gwe_ entry ledger have already been paid out
+     as Sigils. Written by server/scripts/convert-entries-to-sigils.js and read
+     by it on the next run, so running the migration twice cannot double-pay.
+     'none' - a marker that expired would re-open every month it recorded. */
+  entries_conversion:    { table: 'singletons', expiry: 'none' },
   hype_train_active:     { table: 'singletons', expiry: 'real' },
   hype_train_site:       { table: 'singletons', expiry: 'real' },
   hype_train_drops:      { table: 'singletons', expiry: 'real' },

@@ -192,6 +192,13 @@ export function createStatic(root) {
       { from: ['games', 'shell-shock'], to: '/games/phamshock/' },
       { from: ['community-stats'],      to: '/phamily-time' },
       { from: ['community-stats.html'], to: '/phamily-time' },
+      /* The monthly giveaway was stood down and its page became the Sigil
+         purse. Redirected rather than 404'd because the drop codes the bot
+         posts in chat have been telling people to go to /giveaway for
+         months, and some of those messages are still scrolled back in
+         people's clients. */
+      { from: ['giveaway'],             to: '/sigils' },
+      { from: ['giveaway.html'],        to: '/sigils' },
     ];
     for (const m of MOVED) {
       if (m.from.every((seg, i) => segments[i] === seg)) {

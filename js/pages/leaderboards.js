@@ -186,7 +186,7 @@
 })();
 
 /* ══════════════════════════════════════════════
-   COMMUNITY BOARDS — this month's entries, watch hours and check-in streaks
+   COMMUNITY BOARDS — lifetime Sigils, watch hours and check-in streaks
 
    Read-only, and shows names and positions only. The API deliberately does
    not return user ids: they are how every authorisation check on the site
@@ -227,7 +227,7 @@ async function loadCommunityBoards() {
     if (!res.ok) throw new Error('unavailable');
     const d = await res.json();
     box.innerHTML =
-      renderCommunityBoard('Giveaway Entries', d.entries, 'entries') +
+      renderCommunityBoard('Sigils Earned', d.entries, 'Sigils') +
       renderCommunityBoard('Watch Time', d.hours, 'hrs') +
       renderCommunityBoard('Check-In Streaks', d.streaks, 'streams');
   } catch {

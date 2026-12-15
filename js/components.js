@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <a href="/events.html" data-page="events">Events</a>
               <div class="nav-submenu">
                 <a href="/events.html">Schedule</a>
-                <a href="/giveaway.html">Giveaway</a>
+                <a href="/sigils">Sigils</a>
                 <a href="/redeem.html">Redeem Code</a>
               </div>
             </div>
@@ -135,7 +135,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <a href="/">Home</a>
             <a href="/about.html">About</a>
             <a href="/events.html">Events</a>
-            <a href="/giveaway.html">Giveaway</a>
+            <a href="/sigils">Sigils</a>
             <a href="/redeem.html">Redeem Code</a>
             <a href="/media.html">Media</a>
             <a href="/games.html">Games</a>

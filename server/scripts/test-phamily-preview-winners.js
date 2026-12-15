@@ -196,14 +196,24 @@ check('nextMonthOf rolls a December into the next year', nextMonthOf('2026-12'),
   ok('the winner userId never leaves the server', winners.every(w => !('userId' in w)));
 }
 
-/* Drift guard: the giveaway page escapes the winner name on render, never
-   interpolating it raw — the server returns it unescaped by design. */
+/* Drift guard: a winner name is a Twitch display name the server returns
+   UNESCAPED by design, so whatever renders it must not build HTML out of
+   it. Both surviving reels use textContent; the giveaway page that used
+   to need esc() is gone, but the risk it guarded against is not. */
 {
   const HERE = path.dirname(fileURLToPath(import.meta.url));
   const REPO = path.resolve(HERE, '../..');
-  const js = fs.readFileSync(path.join(REPO, 'js/pages/giveaway.js'), 'utf8');
-  ok('giveaway.js renders the winner name through esc()', /esc\(\s*w\.username\s*\)/.test(js));
-  ok('giveaway.js never interpolates the winner name raw', !/\+\s*w\.username\s*\+/.test(js));
+  const rd = (f) => fs.readFileSync(path.join(REPO, f), 'utf8');
+
+  const panel = rd('js/pages/bot-control.js');
+  ok('the control panel reel sets the name as text, not markup',
+    /function reelRow\([\s\S]{0,200}?row\.textContent = name;/.test(panel));
+
+  const ov = rd('js/pages/overlay.js');
+  ok('the overlay reel does too',
+    /plan\.names\.forEach\([\s\S]{0,300}?row\.textContent = name;/.test(ov));
+  ok('and neither builds a reel row with innerHTML',
+    !/ov-reel-row[^\n]*innerHTML/.test(ov) && !/giveaway-reel-row[^\n]*innerHTML/.test(panel));
 }
 
 /* ══ PART 4 — duplicate cosmetic → +N entries (exactly once) ═══════════════ */

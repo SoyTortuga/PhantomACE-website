@@ -4,7 +4,7 @@
 
      node scripts/test-giveaway-entry-labels.js      (from server/)
 
-   THE BUG THIS EXISTS FOR. The entry tracker on giveaway.html turns a
+   THE BUG THIS EXISTS FOR. The history list on the Sigils page turns a
    ledger row's server-written `source` string into a human label. For a
    while every source except drops and Phamily Time fell through to a single
    "Channel points" catch-all, so bingo, maze, scramble, check-in and MTGBBB
@@ -12,10 +12,10 @@
    would silently inherit that wrong label with nothing to catch it.
 
    So two things are pinned here:
-     1. entrySourceLabel() (lifted straight out of giveaway.html) maps every
+     1. entrySourceLabel() (lifted straight out of js/pages/sigils.js) maps every
         known source to its intended label, exactly.
      2. Every source string actually written to the monthly ledger by the
-        server (the addEntries() callers, plus the direct `amoe` history
+        server (the addSigils() callers, plus the shop's own rows
         write) is recognised by that function — anything that lands on the
         bare "Entry" fallback fails the test. That is the drift guard: add a
         source server-side without teaching the client, and this goes red.
@@ -43,12 +43,16 @@ function check(label, actual, expected) {
 }
 const ok = (label, cond) => check(label, !!cond, true);
 
-/* ── Lift entrySourceLabel() out of giveaway.html ─────────────────────── */
+/* ── Lift entrySourceLabel() out of js/pages/sigils.js ─────────────────────── */
 
-const html = fs.readFileSync(path.join(REPO, 'giveaway.html'), 'utf8');
-const fnMatch = html.match(/function entrySourceLabel\(src\) \{[\s\S]*?\n {4}\}/);
+const html = fs.readFileSync(path.join(REPO, 'js/pages/sigils.js'), 'utf8');
+/* Anchored on the final `return` rather than on an indentation depth: the
+   function moved out of a page's inline <script> and into a module, where
+   it sits at a different nesting level. A depth-sensitive match silently
+   lifted nothing and the suite died on `new Function`. */
+const fnMatch = html.match(/function entrySourceLabel\(src\) \{[\s\S]*?return 'Sigils';\s*\}/);
 if (!fnMatch) {
-  console.log('[entry-labels] could not find entrySourceLabel() in giveaway.html');
+  console.log('[entry-labels] could not find entrySourceLabel() in js/pages/sigils.js');
   process.exit(1);
 }
 // eslint-disable-next-line no-new-func
@@ -67,7 +71,11 @@ const expected = {
   'checkin:First':    'Stream check-in',
   'mtgbbb:mythic':    'MTGBBB',
   'chat-scramble':    'Chat scramble',
-  'amoe':             'Free entry',
+  /* The migration stamps the month it converted, so the label has to match
+     the prefix. Both forms are pinned: the bare string in case an old row
+     exists, and the stamped one the script actually writes. */
+  'entries-conversion':         'Converted giveaway entries',
+  'entries-conversion:2026-10': 'Converted giveaway entries',
 };
 for (const [src, label] of Object.entries(expected)) {
   check(`entrySourceLabel(${src})`, entrySourceLabel(src), label);
@@ -75,7 +83,7 @@ for (const [src, label] of Object.entries(expected)) {
 
 // An unknown source is the neutral fallback, never "Channel points" (no
 // channel-points source reaches this ledger).
-check('unknown source falls back to "Entry"', entrySourceLabel('something-new'), 'Entry');
+check('unknown source falls back to "Sigils"', entrySourceLabel('something-new'), 'Sigils');
 ok('fallback is not the old "Channel points" mislabel', entrySourceLabel('something-new') !== 'Channel points');
 
 /* ── 2. Drift guard: every server-written ledger source is labelled ───── */
@@ -110,7 +118,6 @@ for (const f of apiFiles) {
     sources.add(lit);
   }
   // The free entry writes its history row directly, not via addEntries.
-  if (/source:\s*'amoe'/.test(code)) sources.add('amoe');
 }
 
 ok('found the addEntries sources in functions/api', sources.size >= 7);
@@ -118,7 +125,7 @@ ok('found the addEntries sources in functions/api', sources.size >= 7);
 for (const src of [...sources].sort()) {
   const label = entrySourceLabel(src);
   ok(`ledger source "${src}" has a specific label (got "${label}")`,
-     label && label !== 'Entry');
+     label && label !== 'Sigils');
 }
 
 /* ══ What a rarity is worth is written down ONCE ═══════════════════════
@@ -170,7 +177,7 @@ for (const src of [...sources].sort()) {
     }
   };
   for (const r of roots) walk(r);
-  files.push('inventory.html', 'giveaway.html');
+  files.push('inventory.html', 'sigils.html');
 
   /* The shape of the literal, however it is spaced or ordered. */
   const LITERAL = /common:\s*\d+\s*,\s*uncommon:\s*\d+\s*,\s*rare:\s*\d+\s*,\s*mythic:\s*\d+/;

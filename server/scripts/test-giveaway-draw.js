@@ -24,7 +24,7 @@ import { signEventSub } from '../lib/eventsub.js';
 import { entryRarityForTitle, addEntrant } from '../../functions/api/bot/giveaway-entry.js';
 import {
   registerDropCode, redeemDropCode, recordPrize, getPrize,
-  getGiveawaySummary, PRIZE_WINDOW_SECONDS, DROP_WINDOW_SECONDS,
+  getDropSummary, PRIZE_WINDOW_SECONDS, DROP_WINDOW_SECONDS,
 } from '../../functions/api/giveaway-entries.js';
 import * as control from '../../functions/api/bot/giveaway.js';
 import * as channelPoints from '../../functions/api/channel-points.js';
@@ -513,17 +513,17 @@ const fresh = (pools) => { patches = []; whispers = []; settlements = []; return
   await post(env, { action: 'pick-winner' });
   await post(env, { action: 'send-code' });
 
-  const mine = await getGiveawaySummary(env, { user_id: '41', display_name: 'winner' });
+  const mine = await getDropSummary(env, { user_id: '41', display_name: 'winner' });
   ok('the winner is shown their prize', !!mine.prize);
   check('with its rarity', mine.prize.tier, 'rare');
   check('and its entry value', mine.prize.entries, 15);
 
-  const theirs = await getGiveawaySummary(env, { user_id: '42', display_name: 'someone-else' });
+  const theirs = await getDropSummary(env, { user_id: '42', display_name: 'someone-else' });
   /* The code is the prize. Anyone else reading it would make "locked" a
      formality. */
   check('nobody else sees it', theirs.prize, null);
 
-  const anon = await getGiveawaySummary(env, null);
+  const anon = await getDropSummary(env, null);
   check('and a logged-out visitor sees none', anon.prize, null);
 }
 

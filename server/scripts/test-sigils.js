@@ -25,6 +25,10 @@
         and this row is written on every single drop claim.
    ══════════════════════════════════════════════ */
 
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import {
   addSigils, spendSigils, refundSigils, getSigils, sigilKey,
   SIGILS_BY_RARITY, sigilsForRarity, onRequestGet,
@@ -254,6 +258,52 @@ const sessionReq = (userId) => new Request('https://phantomace.tv/api/sigils', {
   check('logged out reads as zeroes, not an error',
     [out.loggedIn, out.balance, out.earned], [false, 0, 0]);
   ok('and carries an empty history the page can map over', Array.isArray(out.history));
+}
+
+/* ══ THE PURSE PAGE ═══════════════════ */
+{
+  const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+  const read = (f) => fs.readFileSync(path.join(REPO, f), 'utf8');
+
+  const html = read('sigils.html');
+  ['sigBalance', 'sigEarned', 'sigSpent', 'sigCodeInput', 'sigClaimBtn', 'sigClaimMsg',
+   'sigDrops', 'sigHistory', 'sigPrize']
+    .forEach((id) => ok('page has #' + id, new RegExp('id="' + id + '"').test(html)));
+  ok('page uses the shared hero', /page-hero-title/.test(html));
+  ok('page loads its css + js',
+    /css\/pages\/sigils\.css/.test(html) && /js\/pages\/sigils\.js/.test(html));
+  ok('page carries the no-flash theme script', /pham-theme/.test(html));
+  ok('logged-out visitors are offered Twitch login', /loginWithTwitch\(\)/.test(html));
+
+  /* The purse is where everything points: chat drop messages, the winner
+     whisper and the nav all send people to /sigils. A page that moved and
+     left those behind is worse than no page at all. */
+  ok('the nav links the purse', /href="\/sigils"/.test(read('js/components.js')));
+  ok('the old /giveaway URL still redirects here',
+    /from: \['giveaway'\][\s\S]{0,60}to: '\/sigils'/.test(read('server/static.js')));
+
+  /* DESIGN IDENTITY, enforced rather than remembered — the "AI-template
+     tell" rules from CLAUDE.md that a stylesheet can quietly break. */
+  const css = read('css/pages/sigils.css');
+  check('no box-shadow', /^\s*box-shadow\s*:/m.test(css), false);
+  check('no backdrop-filter / blur', /backdrop-filter\s*:|blur\s*\(/.test(css), false);
+  check('no border-left rail', /^\s*border-left\s*:/m.test(css), false);
+  check('no border-right rail', /^\s*border-right\s*:/m.test(css), false);
+
+  const hexes = (css.match(/(?<!&)#[0-9a-fA-F]{3,8}\b/g) || [])
+    .filter(h => !['#fff', '#ffffff'].includes(h.toLowerCase()));
+  check('no hardcoded colours beyond #fff on the red fill', hexes, []);
+
+  const BANNED_RARITY_HEX = ['#4488ff', '#ff6600', '#cc88ff', '#ffd700', '#d4af37'];
+  check('no rarity hex is written down here',
+    BANNED_RARITY_HEX.filter(h => css.toLowerCase().includes(h)), []);
+
+  /* The drop feed polls. On a page people leave open in a background tab,
+     a poll that does not check visibility is per-minute work forever. */
+  const js = read('js/pages/sigils.js');
+  ok('the drop poll bails while the tab is hidden', /document\.hidden/.test(js));
+  ok('and catches up when the tab comes back', /visibilitychange/.test(js));
+  ok('every source has a human label', /function entrySourceLabel/.test(js));
 }
 
 console.log('');

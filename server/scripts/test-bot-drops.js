@@ -112,8 +112,8 @@ const fresh = (pools) => { chat = []; refuseSend = false; return makeEnv({ pools
   check('taking one from the pool', env._pools.rare.length, 4);
   check('reporting the code', r.codes, [r.code]);
   ok('the message carries the code', chat[0].includes(r.code));
-  check('in the terse "<Rarity> - <code> phantomace.tv/giveaway" format a manual drop uses',
-    chat[0], `Rare - ${r.code} phantomace.tv/giveaway`);
+  check('in the terse "<Rarity> - <code> phantomace.tv/sigils" format a manual drop uses',
+    chat[0], `Rare - ${r.code} phantomace.tv/sigils`);
 }
 
 /* ── A milestone drop (sub/giftsub/raid) keeps its richer, headlined

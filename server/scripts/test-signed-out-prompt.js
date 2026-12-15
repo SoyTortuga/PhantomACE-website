@@ -110,11 +110,11 @@ const prose = panel.replace(/<[^>]+>/g, ' ').replace(/&mdash;/g, '-').replace(/&
   ok('and the drop code family really expires', /prefix: 'gwc_',[^}]*expiry: 'real'/.test(registry));
 }
 
-/* ── Claim 4: a guest entry can never win ───────────────────────────── */
+/* ── Claim 4: a guest can never spend Sigils ───────────────── */
 {
-  ok('the panel says a guest entry cannot win', /can never win/i.test(prose));
-  const giveaway = read('functions/api/giveaway-entries.js');
-  ok('and the draw excludes guests', /GUESTS NEVER WIN A REAL PRIZE/.test(giveaway));
+  ok('the panel says a guest cannot spend', /can never be spent/i.test(prose));
+  const shop = read('functions/api/sigil-shop.js');
+  ok('and the shop really refuses guests', /startsWith\('guest_'\)/.test(shop));
 }
 
 /* ── Claim 5: no inventory, cosmetics or Phamily Time ───────────────── */

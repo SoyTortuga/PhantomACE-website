@@ -164,10 +164,6 @@ export async function onRequestGet(context) {
     });
   }
 
-  /* ── This month's giveaway ───────────────────────────────────────── */
-  const { getGiveawaySummary } = await import('../giveaway-entries.js');
-  const giveaway = await getGiveawaySummary(env, null);
-
   /* ── Hype train state, and whether the feed is even connected ─────── */
   const hype = await env.MARKETPLACE.get('hype_train_site', 'json');
   const subs = await env.MARKETPLACE.get('eventsub_subscriptions', 'json') || [];
@@ -287,12 +283,12 @@ export async function onRequestGet(context) {
     isBroadcaster: isBroadcaster(env, session),
     pools,
     activeDrops,
-    giveaway: {
-      month: giveaway.month,
-      endsAt: giveaway.endsAt,
-      totalEntries: giveaway.totalEntries,
-      participants: giveaway.participants,
-    },
+    /* No `giveaway` block any more. The monthly draw it summarised is
+       stood down, and what the panel still needs - what is claimable
+       right now - is already in activeDrops above, with claim counts the
+       summary never had. A site-wide Sigil total is deliberately absent
+       too: it would mean scanning every purse on every dashboard poll to
+       produce a number nobody acts on. */
     hypeTrain: {
       active: !!(hype && hype.status === 'active'),
       level: hype ? hype.level : null,

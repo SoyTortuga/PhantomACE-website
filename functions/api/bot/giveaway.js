@@ -104,45 +104,6 @@ export function redrawRefusal(existing, { force = false, broadcaster = false } =
 }
 
 /**
- * The stored winner record (and its overlay reveal) for a ledger draw.
- * Shared with server/scripts/draw-monthly-giveaway.js so both write the same
- * shape. A re-draw carries the replaced winner into `history`.
- */
-export function buildMonthlyWinnerRecord(draw, { currentMonth = monthKey(), previous = null, buildReel } = {}) {
-  const reel = buildReel(draw.entrants, draw.winner);
-  const reveal = {
-    entrants: reel.pool,
-    winnerIndex: reel.winnerIndex,
-    rarity: 'mythic',
-    who: draw.winner.username,
-    label: draw.month === currentMonth ? 'Monthly Giveaway' : `Monthly Giveaway · ${draw.month}`,
-    note: `Drawn from ${draw.totalEntries} entries across ${draw.totalPeople} ${draw.totalPeople === 1 ? 'person' : 'people'}`,
-  };
-  const history = previous
-    ? [...(Array.isArray(previous.history) ? previous.history : []), {
-        userId: previous.userId,
-        username: previous.username,
-        entries: previous.entries,
-        pickedAt: previous.pickedAt || null,
-        sent: !!previous.sent,
-        sentAt: previous.sentAt || null,
-        code: previous.code || null,
-      }]
-    : [];
-  return {
-    userId: draw.winner.userId,
-    username: draw.winner.username,
-    entries: draw.winner.entries,
-    month: draw.month,
-    totalEntries: draw.totalEntries,
-    totalPeople: draw.totalPeople,
-    rarity: 'mythic',
-    pickedAt: Date.now(),
-    sent: false,
-    reveal,
-    history,
-  };
-}
 
 /* What the panel needs about a monthly winner — not the 48-name reel strip. */
 function panelMonthly(rec) {
@@ -349,17 +310,9 @@ export async function onRequestGet(context) {
     entries: (TIER_INFO[r] || {}).sigils || 0,
   }));
 
-  /* The monthly-ledger draw, shown alongside the Big Prize event but entirely
-     separate: its own winner record, and a live pool preview (current month's
-     non-guest entry totals) so the panel can say what a draw would pull from
-     WITHOUT drawing anyone — the totals are a read, the draw is a POST. */
-  const { monthlyLedgerTotals } = await import('../giveaway-entries.js');
+  /* No pool preview any more: it counted an entry ledger that no longer
+     exists. What stays is any winner record still awaiting delivery. */
   const grace = monthlyGrace(nowOf(context));
-  const monthly = await monthlyLedgerTotals(env, grace.current);
-  /* Last month's pool is only offered while it is still drawable (days
-     1..7, Pacific). The server refuses the draw outside that window; the panel
-     just mirrors it. */
-  const monthlyPrev = grace.open ? await monthlyLedgerTotals(env, grace.month) : null;
   const monthlyWinner = await readMonthlyWinner(env, grace.current);
   /* Last month's winner shows during the grace window, and AFTER it too while
      its code is still unsent — an undelivered prize must never drop off the
@@ -377,8 +330,6 @@ export async function onRequestGet(context) {
     entrantCount: entrants.length,
     winner,
     rewardConfigured: !!rewardId,
-    monthly,
-    monthlyPrev,
     monthlyWinner: panelMonthly(monthlyWinner),
     monthlyPrevWinner: panelMonthly(monthlyPrevWinner),
     monthlyGrace: { open: grace.open, day: grace.day, lastDay: grace.lastDay, month: grace.month, current: grace.current },
@@ -604,8 +555,8 @@ export async function onRequestPost(context) {
     /* The whisper is now a courtesy, not the delivery mechanism. Twitch
        silently drops whispers from an account the recipient has never
        messaged, which used to mean the prize simply vanished; the card on
-       /giveaway is the delivery, and it does not depend on Twitch. */
-    const message = `🏆 You won the ${tier.toUpperCase()} giveaway! Your code: ${code} — it is locked to your account and waiting on phantomace.tv/giveaway for 7 days. Congrats!`;
+       /sigils is the delivery, and it does not depend on Twitch. */
+    const message = `🏆 You won the ${tier.toUpperCase()} giveaway! Your code: ${code} — it is locked to your account and waiting on phantomace.tv/sigils for 7 days. Congrats!`;
     const sent = await sendWhisper(env, winner.userId, message);
 
     winner.sent = true;
@@ -651,73 +602,16 @@ export async function onRequestPost(context) {
     return json({ success: true, note: 'Event cleared. Monthly giveaway entries are untouched.' });
   }
 
-  /* ── THE MONTHLY LEDGER DRAW ──────────────────────────────────────────
-     A separate event from the Big Prize spin above: it draws over the month's
-     accumulated entry ledger, WEIGHTED by entry count, and never touches the
-     Big Prize keys, so the Big Prize draw cannot be blocked by (or block)
-     this one. Each month has its own permanent record: an UNSENT winner may
-     be re-rolled (logged, with the replaced name kept in history), a SENT one
-     is refused unless the broadcaster passes force. */
-  if (body.action === 'draw-monthly') {
-    const { drawMonthlyWinner, buildWeightedReelPool } = await import('../giveaway-entries.js');
-    /* The current Pacific month by default. `month` may name the previous
-       month, but only during the grace window (days 1..7) — after that last
-       month is settled history. Anything older is never drawable here. */
-    const grace = monthlyGrace(nowOf(context));
-    const cur = grace.current, prev = grace.month;
-    const month = body.month ? String(body.month) : cur;
-    if (month !== cur && month !== prev) {
-      return json({ error: `Only the current (${cur}) or previous (${prev}) month can be drawn here.` }, 400);
-    }
-    if (month === prev && !grace.open) {
-      return json({
-        error: `Drawing ${prev} closed after day ${grace.lastDay} of ${cur} (Pacific). Only ${cur} can be drawn now.`,
-        graceClosed: true,
-      }, 400);
-    }
+  /* THE MONTHLY LEDGER DRAW IS GONE. It drew over an entry ledger that no
+     longer exists - the monthly giveaway is stood down and every payout
+     mints Sigils instead.
 
-    const { isBroadcaster } = await import('../admin/moderators.js');
-    const existing = await readMonthlyWinner(env, month);
-    const refusal = redrawRefusal(existing, { force: body.force === true, broadcaster: isBroadcaster(env, session) });
-    if (refusal) return json({ error: refusal.error, alreadySent: true, month }, refusal.status);
+     send-monthly-code and replay below SURVIVE on purpose. A winner may
+     already be drawn with their code still unsent, and removing the
+     delivery path would strand a real person holding a real prize. What
+     stops is drawing a NEW winner; handing an existing one their code
+     does not. These go when the last pending record is settled. */
 
-    const draw = await drawMonthlyWinner(env, { month });
-    if (!draw.winner) {
-      return json({ error: `Nobody has entered for ${month} yet.` }, 400);
-    }
-
-    /* The prize is drawn at the grand (mythic) tier — this is the big monthly
-       giveaway — but the reveal LABEL says "Monthly Giveaway" rather than a
-       rarity, and send-monthly-code still lets a moderator override the tier.
-       The reel payload is stored so "Replay last reveal" re-pushes the SAME
-       spin without re-drawing a different winner. */
-    const winner = buildMonthlyWinnerRecord(draw, { currentMonth: cur, previous: existing, buildReel: buildWeightedReelPool });
-    const reveal = winner.reveal;
-    await storeMonthlyWinner(env, winner);
-
-    await logBotAction(env, {
-      type: 'giveaway-winner',
-      username: winner.username,
-      month: winner.month,
-      actor: session.display_name || 'broadcaster',
-      ...(existing ? { reroll: true, previous: existing.username, forced: !!existing.sent } : {}),
-    });
-
-    /* Put the same grand reel on stream, at mythic-tier grandeur, labelled as
-       the monthly draw and noting the pool it came from. The reel pool is a
-       BOUNDED, WEIGHTED, cosmetic strip — the weighted pick above is
-       authoritative — and PhamReel lands it on that winner. */
-    const { pushOverlayEvent } = await import('../overlay/events.js');
-    await pushOverlayEvent(env, { type: 'giveaway-spin', ...reveal });
-
-    return json({
-      success: true,
-      winner: { userId: winner.userId, username: winner.username, entries: winner.entries },
-      totalEntries: draw.totalEntries,
-      totalPeople: draw.totalPeople,
-      month: draw.month,
-    });
-  }
 
   if (body.action === 'send-monthly-code') {
     /* Sends for the month the operator drew: body.month when the panel names
@@ -763,7 +657,7 @@ export async function onRequestPost(context) {
     if (!code) { await release(); return json({ error: `No codes left in the ${tier} pool.` }, 400); }
 
     /* Register it AND record the prize, locked to the winner for the 7-day
-       window, so it is claimable on /giveaway exactly like a Big Prize win. */
+       window, so it is claimable on /sigils exactly like a Big Prize win. */
     const { registerDropCode, recordPrize, PRIZE_WINDOW_SECONDS } = await import('../giveaway-entries.js');
     const entries = (TIER_INFO[tier] || {}).sigils || 0;
     await registerDropCode(env, code, tier, entries, {
@@ -774,7 +668,7 @@ export async function onRequestPost(context) {
     });
     const prize = await recordPrize(env, winner.userId, { code, tier, entries });
 
-    const message = `🏆 You won the MONTHLY giveaway! Your code: ${code} — it is locked to your account and waiting on phantomace.tv/giveaway for 7 days. Congrats!`;
+    const message = `🏆 You won the MONTHLY giveaway! Your code: ${code} — it is locked to your account and waiting on phantomace.tv/sigils for 7 days. Congrats!`;
     const sent = await sendWhisper(env, winner.userId, message);
 
     delete winner.sendingAt;

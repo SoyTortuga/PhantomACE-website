@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>try{if(localStorage.getItem("pham-theme")==="light")document.documentElement.setAttribute("data-theme","light");}catch(e){}</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Your Sigils - what you have earned, where it came from, and the codes claimable right now.">
+  <link rel="icon" href="/assets/images/favicon.ico">
+  <title>Sigils | PhantomACE</title>
+
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/reset.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/roles.css">
+  <link rel="stylesheet" href="/css/pages/sigils.css">
+</head>
+<body data-page="sigils">
+
+  <div id="site-header"></div>
+
+  <section class="page-hero">
+    <h1 class="page-hero-title">Sigils</h1>
+    <p class="page-hero-subtitle">Everything you've earned around here, in one number</p>
+  </section>
+
+  <section class="page-container sig-page">
+
+    <!-- The purse. -->
+    <div class="card sig-purse">
+      <div class="sig-purse-figures">
+        <div class="sig-figure">
+          <span class="sig-figure-label">To spend</span>
+          <span class="sig-figure-value sig-figure-main" id="sigBalance">&mdash;</span>
+        </div>
+        <div class="sig-figure">
+          <span class="sig-figure-label">Earned all time</span>
+          <span class="sig-figure-value" id="sigEarned">&mdash;</span>
+        </div>
+        <div class="sig-figure">
+          <span class="sig-figure-label">Spent</span>
+          <span class="sig-figure-value" id="sigSpent">&mdash;</span>
+        </div>
+      </div>
+      <div class="sig-actions" id="sigActions">
+        <a class="btn-primary" href="/shop">Spend them</a>
+      </div>
+      <div class="sig-actions" id="sigGuestActions" hidden>
+        <button class="btn-primary" type="button" onclick="loginWithTwitch()">Log In with Twitch</button>
+      </div>
+    </div>
+
+    <div class="sig-grid">
+
+      <!-- Claim a code dropped in chat. -->
+      <section class="card sig-card">
+        <h2 class="sig-card-title">Claim a code</h2>
+        <p class="sig-lead">
+          Codes drop in chat during streams and last five minutes. First come, and anyone
+          with the code can claim it &mdash; so be quick.
+        </p>
+
+        <div class="sig-claim" id="sigClaim">
+          <div class="sig-claim-row">
+            <input type="text" id="sigCodeInput" class="sig-code-input" placeholder="ENTER CODE"
+                   maxlength="12" autocomplete="off" spellcheck="false">
+            <button class="btn-primary" type="button" id="sigClaimBtn">Claim</button>
+          </div>
+          <p class="sig-claim-msg" id="sigClaimMsg"></p>
+        </div>
+
+        <div class="sig-claim-login" id="sigClaimLogin" hidden>
+          <p class="sig-lead">Log in with Twitch to claim codes &mdash; Sigils have to belong to an account.</p>
+          <button class="btn-primary" type="button" onclick="loginWithTwitch()">Log In with Twitch</button>
+        </div>
+
+        <!-- Your won prize, if you have one waiting. -->
+        <div class="sig-prize" id="sigPrize" hidden></div>
+      </section>
+
+      <!-- What's claimable right now. -->
+      <section class="card sig-card">
+        <h2 class="sig-card-title">Live right now</h2>
+        <p class="sig-lead" id="sigDropsLead">Nothing's dropped recently. They show up here the moment they do.</p>
+        <ul class="sig-drops" id="sigDrops"></ul>
+      </section>
+
+    </div>
+
+    <!-- Where the Sigils came from. -->
+    <section class="card sig-card sig-history-card">
+      <h2 class="sig-card-title">Where yours came from</h2>
+      <p class="sig-lead" id="sigHistoryLead">Your most recent Sigils, newest first.</p>
+      <ul class="sig-history" id="sigHistory"></ul>
+    </section>
+
+    <!-- How to earn them. -->
+    <section class="card sig-card">
+      <h2 class="sig-card-title">How to earn them</h2>
+      <ul class="sig-earn">
+        <li><strong>Grab a code</strong> when one drops in chat &mdash; the fastest way, and the only one that needs no setup.</li>
+        <li><strong>Commander Bingo and MTGBBB</strong> &mdash; filling a line, or calling the rare before the pack is open.</li>
+        <li><strong>The dailies</strong> &mdash; a few each day, more for clearing the lot.</li>
+        <li><strong>Chat games</strong> &mdash; the maze, the scramble, chat votes, Twitch Plays Memory.</li>
+        <li><strong>Showing up</strong> &mdash; stream check-in streaks and Phamily Time watch tiers both pay.</li>
+      </ul>
+      <p class="sig-foot">
+        Sigils don't reset. They sit there until you spend them in the <a href="/shop">Sigil Shop</a>,
+        and your all-time earned total is what badges count &mdash; so buying something never costs you one.
+      </p>
+    </section>
+
+  </section>
+
+  <div id="site-footer"></div>
+
+  <script src="/js/cosmetic-variants.js" defer></script>
+  <script src="/js/auth.js" defer></script>
+  <script src="/js/components.js" defer></script>
+  <script src="/js/member-search.js" defer></script>
+  <script src="/js/nav.js" defer></script>
+  <script src="/js/notifications.js" defer></script>
+  <script src="/js/twitch.js" defer></script>
+  <script src="/js/pages/sigils.js" defer></script>
+</body>
+</html>

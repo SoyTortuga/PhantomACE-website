@@ -570,15 +570,15 @@ async function loadGiveawayState() {
     setGiveawayOpenUI(data.open, data.entrantCount, data.rarity);
     renderGiveawayReel(data.entrants);
     if (data.winner) showGiveawayWinner(data.winner);
-    /* The monthly-ledger draw is a separate event with one record PER MONTH:
-       this month's winner, and last month's while it is still in its grace
-       window (or still waiting on its code). */
+    /* The monthly draw is retired; what is left is DELIVERY. A winner
+       already drawn may still be holding no code, and that record must stay
+       visible until it is settled. There is no pool preview any more - it
+       counted an entry ledger that no longer exists. */
     const grace = data.monthlyGrace || null;
-    monthlyMonths.current = grace ? grace.current : (data.monthly && data.monthly.month) || null;
+    monthlyMonths.current = grace ? grace.current : null;
     monthlyMonths.prev = grace ? grace.month : null;
     renderMonthlyWinner('current', data.monthlyWinner);
     renderMonthlyWinner('prev', data.monthlyPrevWinner);
-    renderMonthlyPrev(data.monthlyPrev, grace);
   } catch {
     /* leave panel as-is */
   }
@@ -594,7 +594,7 @@ const monthlyMonths = { current: null, prev: null };
 const MONTHLY_IDS = {
   current: {
     panel: 'monthlyWinnerPanel', name: 'monthlyWinnerName', meta: 'monthlyWinnerMeta', form: 'monthlyCodeForm',
-    tier: 'monthlyCodeTier', manual: 'monthlyCodeManual', send: 'monthlySendCodeBtn', draw: 'monthlyDrawBtn',
+    tier: 'monthlyCodeTier', manual: 'monthlyCodeManual', send: 'monthlySendCodeBtn',
   },
   prev: {
     panel: 'monthlyPrevWinnerPanel', name: 'monthlyPrevWinnerName', meta: 'monthlyPrevWinnerMeta', form: 'monthlyPrevCodeForm',
@@ -627,76 +627,6 @@ function renderMonthlyWinner(which, w) {
   panel.dataset.winner = w.username || '';
   panel.dataset.sent = w.sent ? '1' : '';
   panel.hidden = false;
-}
-
-/* "Draw Last Month" exists only during the grace window (day 1 .. MONTHLY_GRACE_DAYS of the
-   new month, Pacific) and only when that month had entrants. The server is
-   the authority — it refuses the draw outside the window — this mirrors it. */
-function renderMonthlyPrev(p, grace) {
-  const btn = document.getElementById('monthlyDrawPrevBtn');
-  const note = document.getElementById('monthlyPrevNote');
-  const open = !!(grace && grace.open);
-  const has = open && p && p.totalPeople > 0 && p.totalEntries > 0;
-  if (btn) {
-    btn.hidden = !has;
-    btn.disabled = !has;
-    if (has) btn.textContent = 'Draw Last Month (' + p.month + ')';
-  }
-  if (note) {
-    note.hidden = !has;
-    if (has) note.textContent = 'Last month (' + p.month + '): ' + p.totalEntries +
-      (p.totalEntries === 1 ? ' entry' : ' entries') + ' across ' + p.totalPeople +
-      (p.totalPeople === 1 ? ' person' : ' people') + ' — drawable through day ' + grace.lastDay +
-      ' (today is day ' + grace.day + ').';
-  }
-}
-
-/* which = 'current' (primary button) or 'prev' (the grace-window button).
-   Re-rolling an unsent winner asks first; a winner whose code already went
-   out is refused by the server, and only the broadcaster can force past it. */
-async function drawMonthlyWinnerAction(which, force) {
-  const ids = MONTHLY_IDS[which];
-  const month = which === 'prev' ? monthlyMonths.prev : null;
-  if (which === 'prev' && !month) return;
-  const panel = document.getElementById(ids.panel);
-  const shown = panel && !panel.hidden ? panel.dataset.winner : '';
-  if (!force && shown && !(panel.dataset.sent) &&
-      !confirm('Re-roll ' + (month || monthlyMonths.current || 'this month') + '? ' + shown + ' has not been sent a code yet and will be replaced.')) {
-    return;
-  }
-
-  const btn = document.getElementById(ids.draw);
-  const label = btn ? btn.textContent : '';
-  if (btn) { btn.disabled = true; btn.textContent = 'Drawing...'; }
-  let retryForced = false;
-  try {
-    const res = await fetch('/api/bot/giveaway', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'draw-monthly', month: month || undefined, force: force === true || undefined }),
-    });
-    const data = await res.json();
-    if (data.success) {
-      await loadGiveawayState();
-      showBotStatus(
-        'Monthly winner drawn for ' + data.month + ': ' + data.winner.username + ' (' + data.winner.entries +
-        ' entries, from ' + data.totalEntries + ' across ' + data.totalPeople +
-        (data.totalPeople === 1 ? ' person' : ' people') + '). The reel is spinning on the overlay.',
-        false
-      );
-    } else if (res.status === 409 && data.alreadySent && !force) {
-      retryForced = confirm(data.error + '\n\nForce a re-draw anyway? This gives a SECOND prize and only the broadcaster can do it.');
-      if (!retryForced) showBotStatus(data.error, true);
-    } else {
-      showBotStatus(data.error || 'Could not draw a monthly winner.', true);
-      if (data.graceClosed) await loadGiveawayState();
-    }
-  } catch {
-    showBotStatus('Network error drawing the monthly winner.', true);
-  }
-  if (btn) { btn.disabled = false; btn.textContent = label; }
-  if (retryForced) await drawMonthlyWinnerAction(which, true);
 }
 
 async function sendMonthlyCode(which) {
@@ -870,9 +800,7 @@ function initGiveawayPanel() {
   if (resetBtn) resetBtn.addEventListener('click', resetGiveaway);
 
   ['current', 'prev'].forEach(function (which) {
-    const drawBtn = document.getElementById(MONTHLY_IDS[which].draw);
     const sendBtnM = document.getElementById(MONTHLY_IDS[which].send);
-    if (drawBtn) drawBtn.addEventListener('click', function () { drawMonthlyWinnerAction(which); });
     if (sendBtnM) sendBtnM.addEventListener('click', function () { sendMonthlyCode(which); });
   });
 

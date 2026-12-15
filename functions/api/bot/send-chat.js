@@ -324,8 +324,8 @@ export async function dropCodeAction(env, rarity, actorLabel, opts = {}) {
   for (const code of codes) {
     const msg = opts.headline
       ? `${info.emoji} ${opts.headline.slice(0, 120)} ${info.emoji} ${tier.toUpperCase()} code: ${code} — ` +
-        `${info.sigils} Sigils! Claim at phantomace.tv/giveaway (Twitch login required) — expires in 5 min!`
-      : `${rarityLabel} - ${code} phantomace.tv/giveaway`;
+        `${info.sigils} Sigils! Claim at phantomace.tv/sigils (Twitch login required) — expires in 5 min!`
+      : `${rarityLabel} - ${code} phantomace.tv/sigils`;
     if (await sendChatMessage(env, msg)) sentCount++;
   }
 

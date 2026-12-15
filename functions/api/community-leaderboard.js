@@ -3,7 +3,7 @@
 
    Three boards, all for the CURRENT month, all read-only:
 
-     entries  — this month's giveaway ledger
+     entries  — lifetime Sigils earned
      hours    — Phamily Time watch hours this month
      streak   — consecutive-stream check-in streaks
 
@@ -55,21 +55,25 @@ export async function onRequestGet(context) {
   const month = monthKey();
 
   const [entryRows, phamilyRows, checkinRows] = await Promise.all([
-    env.MARKETPLACE.listValues({ prefix: 'gwe_' }),
+    env.MARKETPLACE.listValues({ prefix: 'sig_' }),
     env.MARKETPLACE.listValues({ prefix: 'pt_' }),
     env.MARKETPLACE.listValues({ prefix: 'ci_' }),
   ]);
 
+  /* RANKED ON LIFETIME `earned`, NOT THE SPENDABLE BALANCE. A balance board
+     would top out with whoever never spends anything and demote everyone who
+     used the shop - precisely backwards for a currency that exists to be
+     spent. No month filter either: a purse does not reset. */
   const entries = topBy(
-    entryRows.map(r => r.value).filter(v => v && v.month === month),
-    v => Math.floor(Number(v.entries) || 0),
+    entryRows.map(r => r.value).filter(v => v && v.userId),
+    v => Math.floor(Number(v.earned) || 0),
     v => displayName(v.username)
   );
 
   /* Phamily Time rows written before the heartbeat recorded displayName
-     carry no name at all. The same person's giveaway ledger or check-in
-     history usually does, keyed by the same user id — borrowed here, inside
-     this function, so no id ever reaches the response. */
+     carry no name at all. The same person's Sigil purse or check-in history
+     usually does, keyed by the same user id — borrowed here, inside this
+     function, so no id ever reaches the response. */
   const knownNames = new Map();
   for (const r of [...checkinRows, ...entryRows]) {
     const v = r.value;

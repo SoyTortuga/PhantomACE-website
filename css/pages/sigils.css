@@ -1,0 +1,256 @@
+/* ══════════════════════════════════════════════
+   Sigils — /sigils
+
+   The purse page. Tokened throughout so both themes flip; depth from borders
+   only — no box-shadow, no side-rails, no blur.
+   ══════════════════════════════════════════════ */
+
+.sig-page {
+  padding-top: 8px;
+  padding-bottom: 64px;
+}
+
+/* ── The purse ───────────────────────────────── */
+.sig-purse {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.sig-purse-figures {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 28px 48px;
+}
+
+.sig-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.sig-figure-label {
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  opacity: 0.6;
+  color: var(--text-pri);
+}
+
+.sig-figure-value {
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  line-height: 1.1;
+  color: var(--text-pri);
+}
+
+/* The spendable balance is the one number anyone came for. */
+.sig-figure-main {
+  font-size: 3rem;
+  color: var(--red);
+}
+
+.sig-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+/* ── Layout ──────────────────────────────────── */
+.sig-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 20px;
+  align-items: start;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 860px) {
+  .sig-grid { grid-template-columns: 1fr; }
+}
+
+.sig-card { margin-bottom: 20px; }
+
+.sig-card-title {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  letter-spacing: 0.02em;
+  margin: 0 0 8px;
+  color: var(--text-pri);
+}
+
+.sig-lead {
+  font-family: var(--font-ui);
+  color: var(--text-pri);
+  opacity: 0.8;
+  line-height: 1.6;
+  margin: 0 0 14px;
+}
+
+.sig-lead a, .sig-foot a { color: var(--red); }
+
+/* ── Claiming ────────────────────────────────── */
+.sig-claim-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sig-code-input {
+  flex: 1;
+  min-width: 160px;
+  font-family: var(--font-system);
+  font-size: 1.05rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-pri);
+  background: var(--gray-lo);
+  border: 1px solid var(--border-mid);
+  border-radius: 8px;
+  padding: 11px 14px;
+}
+
+.sig-code-input:focus {
+  outline: none;
+  border-color: var(--red);
+}
+
+.sig-claim-msg {
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  margin: 10px 0 0;
+  min-height: 1.2em;
+  color: var(--text-pri);
+}
+
+.sig-claim-msg.is-good { color: var(--rarity-uncommon); }
+.sig-claim-msg.is-bad  { color: var(--red); }
+
+/* ── Your prize ──────────────────────────────── */
+.sig-prize {
+  margin-top: 18px;
+  border-top: 1px solid var(--border-mid);
+  padding-top: 16px;
+}
+
+.sig-prize-title {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  color: var(--text-pri);
+  margin: 0 0 6px;
+}
+
+.sig-prize-code {
+  font-family: var(--font-system);
+  font-size: 1.15rem;
+  letter-spacing: 0.18em;
+  color: var(--text-pri);
+  background: var(--gray-lo);
+  border: 1px solid var(--border-mid);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 0;
+  word-break: break-all;
+}
+
+/* ── Live drops ──────────────────────────────── */
+.sig-drops {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sig-drop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-ui);
+  color: var(--text-pri);
+  border-top: 1px solid var(--border);
+  padding: 10px 0;
+}
+
+.sig-drop:first-child { border-top: none; }
+
+.sig-drop-code {
+  font-family: var(--font-system);
+  letter-spacing: 0.14em;
+  word-break: break-all;
+}
+
+.sig-drop-worth {
+  white-space: nowrap;
+  opacity: 0.75;
+  font-size: 0.9rem;
+}
+
+/* ── History ─────────────────────────────────── */
+.sig-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sig-history-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: baseline;
+  gap: 14px;
+  font-family: var(--font-ui);
+  color: var(--text-pri);
+  border-top: 1px solid var(--border);
+  padding: 9px 0;
+}
+
+.sig-history-row:first-child { border-top: none; }
+
+.sig-history-when {
+  font-size: 0.82rem;
+  opacity: 0.5;
+  white-space: nowrap;
+}
+
+.sig-history-n {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  white-space: nowrap;
+  min-width: 4ch;
+  text-align: right;
+}
+
+/* A spend reads as a withdrawal rather than an earning — dimmed, not
+   coloured, because colour here would mean rarity. */
+.sig-history-row.is-spend { opacity: 0.55; }
+
+/* ── Earning list ────────────────────────────── */
+.sig-earn {
+  font-family: var(--font-ui);
+  color: var(--text-pri);
+  line-height: 1.65;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.sig-earn li { margin-bottom: 8px; }
+
+.sig-foot {
+  font-family: var(--font-ui);
+  font-size: 0.92rem;
+  color: var(--text-pri);
+  opacity: 0.7;
+  line-height: 1.6;
+  margin: 16px 0 0;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+
+@media (max-width: 600px) {
+  .sig-figure-main { font-size: 2.4rem; }
+  .sig-purse-figures { gap: 20px 32px; }
+}

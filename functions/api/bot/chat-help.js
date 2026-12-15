@@ -27,7 +27,7 @@
 import { isMoonSweepers } from '../powerups/moon-sweepers.js';
 
 /* Per-asker, not global: one person spamming it should silence only
-   themselves, exactly as !entries does. */
+   themselves, exactly as !sigils does. */
 export const HELP_COOLDOWN_MS = 30000;
 const CACHE_MS = 5000;
 
@@ -111,8 +111,8 @@ export async function helpLine(env, now = Date.now()) {
 
   const playable = await playableNow(env, now);
   const line = playable.length
-    ? `Playable now: ${playable.join(' · ')} — and !entries for your giveaway count.`
-    : 'Nothing running right now — !entries still works, and games get announced here when they start.';
+    ? `Playable now: ${playable.join(' · ')} — and !sigils for your balance.`
+    : 'Nothing running right now — !sigils still works, and games get announced here when they start.';
 
   cache = { at: now, line };
   return line;

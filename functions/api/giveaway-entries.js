@@ -1,27 +1,25 @@
 /* ══════════════════════════════════════════════
-   MONTHLY GIVEAWAY — native entry ledger
+   DROP CODES — the codes that pay out Sigils
 
-   Replaces the Gleam dependency. Gleam was never actually configured:
-   giveaway.html carried a placeholder embed while the drop messages told
-   viewers to paste codes into it, so bonus entries went nowhere.
+   WHAT THIS IS NOW. A code is posted in chat, anyone has five minutes to
+   claim it, and claiming pays Sigils. That is the whole of it.
 
-   HOW ENTRIES ARE EARNED
-     - Redeeming a code dropped in chat, at /redeem. Claimable once per
-       account by ANYONE, for five minutes from the drop.
-     - Redeeming the "Enter Giveaway" channel points reward (1 entry).
-     - The FREE alternate method of entry (AMOE): one entry per account per
-       month, claimed on the giveaway page with no purchase, sub or watch
-       time. Required so the sweepstakes has a no-strings path to enter; see
-       claimFreeEntry below.
+   WHAT IT USED TO BE, and why the file still has this name: it also owned a
+   monthly giveaway ENTRY ledger (gwe_), a weighted end-of-month draw, and a
+   free alternate method of entry. The monthly giveaway has been stood down,
+   so all three are gone — a draw nobody runs is not a feature, it is a
+   mechanism quietly accumulating rows. What remains is the part that still
+   does something: the codes, the prize handoff, and the live feed of what is
+   currently claimable.
 
-   All land in the same monthly ledger so the draw has one source of truth.
+   The gwe_ rows people earned are converted to Sigils 1:1 by
+   server/scripts/convert-entries-to-sigils.js rather than being abandoned.
 
-   REQUIRES the self-hosted server — mutate() and listValues() do not exist
-   on a Cloudflare KV binding.
+   REQUIRES the self-hosted server — mutate() does not exist on a Cloudflare
+   KV binding.
    ══════════════════════════════════════════════ */
 
 const COOKIE_NAME = 'pham_session';
-const LEDGER_PREFIX = 'gwe_';
 const DROP_PREFIX = 'gwc_';
 
 /** Codes are claimable for five minutes from the drop. */
@@ -55,54 +53,8 @@ function getSession(request) {
   try { return JSON.parse(decodeURIComponent(match[1])); } catch { return null; }
 }
 
-/* The month boundary lives in the shared season calendar (SEASON_TZ, not UTC)
-   so a viewer's entries and their Phamily Time watch minutes always land in the
-   same month. Imported for internal use AND re-exported for the many callers
-   that import these from this module. */
-import { monthKey, prevMonthKey, monthEndsAt } from './season-time.js';
-export { monthKey, prevMonthKey, monthEndsAt };
-
-export function ledgerKey(userId, month) {
-  return `${LEDGER_PREFIX}${userId}_${month}`;
-}
-
 export function dropKey(code) {
   return `${DROP_PREFIX}${String(code).trim().toUpperCase()}`;
-}
-
-/**
- * Add entries to a user's ledger for the current month.
- *
- * Under mutate() because this is genuinely contended: when a code drops,
- * dozens of viewers submit it within the same few seconds. An unlocked
- * read-modify-write would lose entries constantly rather than theoretically.
- *
- * @returns {Promise<number>} the user's new total for the month
- */
-export async function addEntries(env, userId, username, count, source) {
-  const n = Math.floor(Number(count) || 0);
-  if (!userId || n <= 0) return 0;
-
-  const month = monthKey();
-  let total = 0;
-
-  await env.MARKETPLACE.mutate(ledgerKey(userId, month), (current) => {
-    const rec = current && current.month === month
-      ? current
-      : { userId: String(userId), username: username || '', month, entries: 0, history: [] };
-
-    rec.entries = Number(rec.entries || 0) + n;
-    rec.username = username || rec.username || '';
-    /* Trimmed to the most recent 50. The history is for showing a viewer
-       where their entries came from, not an audit log, and an unbounded
-       array in a hot row grows every single drop. */
-    rec.history = [...(rec.history || []), { source, entries: n, at: Date.now() }].slice(-50);
-
-    total = rec.entries;
-    return rec;
-  });
-
-  return total;
 }
 
 /* WHAT A RARITY IS WORTH now lives in sigils.js, beside the purse the numbers
@@ -110,51 +62,6 @@ export async function addEntries(env, userId, username, count, source) {
    and the drop machinery below still quotes it. Import it from sigils.js in
    anything new; there is one table, and this is a signpost to it. */
 export { SIGILS_BY_RARITY, sigilsForRarity } from './sigils.js';
-
-export const AMOE_ENTRIES = 1;
-
-/**
- * Claim the FREE alternate method of entry for the current month.
- *
- * Sweepstakes need a way in that costs nothing — no purchase, sub, or watch
- * time — and that path must be worth the same as any single earned entry, so
- * this grants one entry, the same unit a maze clear or a channel-points
- * redemption gives.
- *
- * One per account per month. The guarantee is a durable `amoeClaimed` flag on
- * the ledger row, checked and set inside the SAME mutate() that adds the entry,
- * so two taps in the same instant can't both pass. The flag is preferred over
- * reading `history` for the marker because history is trimmed to the last 50
- * entries and a busy month would lose it.
- *
- * @returns {Promise<{ok: true, total: number} | {ok: false, reason: 'already'}>}
- */
-export async function claimFreeEntry(env, userId, username) {
-  if (!userId) return { ok: false, reason: 'already' };
-
-  const month = monthKey();
-  let granted = false;
-  let total = 0;
-
-  await env.MARKETPLACE.mutate(ledgerKey(userId, month), (current) => {
-    const rec = current && current.month === month
-      ? current
-      : { userId: String(userId), username: username || '', month, entries: 0, history: [] };
-
-    if (rec.amoeClaimed) { total = Number(rec.entries || 0); return undefined; }
-
-    rec.amoeClaimed = true;
-    rec.entries = Number(rec.entries || 0) + AMOE_ENTRIES;
-    rec.username = username || rec.username || '';
-    rec.history = [...(rec.history || []), { source: 'amoe', entries: AMOE_ENTRIES, at: Date.now() }].slice(-50);
-
-    granted = true;
-    total = rec.entries;
-    return rec;
-  });
-
-  return granted ? { ok: true, total } : { ok: false, reason: 'already', total };
-}
 
 /**
  * Register a code that has just been dropped in chat, making it claimable
@@ -203,7 +110,7 @@ export async function registerDropCode(env, code, tier, entries, opts = {}) {
       source: opts.source || 'manual',
       level: opts.level || null,
       expiresAt: record.expiresAt,
-      redeemPath: '/giveaway',
+      redeemPath: '/sigils',
     });
   }
 
@@ -371,175 +278,27 @@ export async function redeemDropCode(env, userId, username, code) {
 }
 
 /**
- * Everything the giveaway page shows. Works without a session — the
- * month-wide figures are public; only `you` needs a login.
+ * What the Sigils page shows about CODES: everything claimable right now,
+ * and the viewer's own unclaimed prize if they have one.
+ *
+ * The balance is NOT here — that is /api/sigils, which owns the purse. Two
+ * endpoints rather than one because the drop feed is public and changes every
+ * few seconds, while a purse is private and changes when the viewer does
+ * something.
  */
-export async function getGiveawaySummary(env, session) {
-  const month = monthKey();
-  const rows = await env.MARKETPLACE.listValues({ prefix: LEDGER_PREFIX });
-
-  let totalEntries = 0;
-  let participants = 0;
-  let you = null;
-
-  for (const { value } of rows) {
-    if (!value || value.month !== month) continue;
-    const n = Number(value.entries || 0);
-    if (n <= 0) continue;
-    totalEntries += n;
-    participants += 1;
-    if (session && String(value.userId) === String(session.user_id)) {
-      you = { entries: n, history: (value.history || []).slice(-10).reverse(), amoeClaimed: !!value.amoeClaimed };
-    }
-  }
-
+export async function getDropSummary(env, session) {
   return {
-    month,
-    endsAt: monthEndsAt(),
-    totalEntries,
-    participants,
     loggedIn: !!session,
-    you: session ? (you || { entries: 0, history: [], amoeClaimed: false }) : null,
+    drops: await getLiveDrops(env),
     prize: session ? await getPrize(env, session.user_id) : null,
   };
 }
 
-/* ══════════════════════════════════════════════
-   THE MONTHLY LEDGER DRAW
-
-   The ledger accumulates entries all month (bingo, maze, scramble, check-ins,
-   chat drops, Phamily Time). This is the draw that turns it into a winner.
-
-   WEIGHTED, unlike the Big Prize channel-points spin: a viewer who earned 90
-   entries this month should win nine times as often as one who earned 10, so
-   the pick is probability ∝ entries, not one-slice-each.
-
-   GUESTS NEVER WIN A REAL PRIZE. A guest_ id is a throwaway local identity
-   with no account behind it to hand a code to — the same rule leaderboards.js
-   and the Big Prize draw apply to their winners.
-
-   The RNG is injectable so the weighting can be tested deterministically
-   (server/scripts/test-giveaway-monthly.js), and nothing here mutates the
-   ledger — a draw is a read.
-   ══════════════════════════════════════════════ */
-
-function isGuestId(id) {
-  return String(id).startsWith('guest_');
-}
-
-/** Current month's real (non-guest) entry totals, without drawing anyone. */
-export async function monthlyLedgerTotals(env, month = monthKey()) {
-  const rows = await env.MARKETPLACE.listValues({ prefix: LEDGER_PREFIX });
-  let totalEntries = 0;
-  let totalPeople = 0;
-  for (const { value } of rows) {
-    if (!value || value.month !== month) continue;
-    const n = Math.floor(Number(value.entries || 0));
-    if (n <= 0 || isGuestId(value.userId)) continue;
-    totalEntries += n;
-    totalPeople += 1;
-  }
-  return { month, totalEntries, totalPeople };
-}
-
-/**
- * Draw ONE winner from a month's ledger, weighted by entry count.
- *
- * @param {object} env
- * @param {object} [opts]
- * @param {string} [opts.month]  YYYY-MM; defaults to the current UTC month.
- * @param {function} [opts.rng]  0..1 source, injectable for deterministic tests.
- * @returns {Promise<{winner: {userId,username,entries}|null,
- *                    entrants: Array<{userId,username,entries}>,
- *                    totalEntries: number, totalPeople: number, month: string}>}
- *          winner is null when the month has no non-guest entrants — a clean
- *          "nobody has entered" the caller turns into an error, not a throw.
- */
-export async function drawMonthlyWinner(env, opts = {}) {
-  const month = opts.month || monthKey();
-  const rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
-
-  const rows = await env.MARKETPLACE.listValues({ prefix: LEDGER_PREFIX });
-  const entrants = [];
-  let totalEntries = 0;
-  for (const { value } of rows) {
-    if (!value || value.month !== month) continue;
-    const n = Math.floor(Number(value.entries || 0));
-    if (n <= 0 || isGuestId(value.userId)) continue;
-    entrants.push({ userId: String(value.userId), username: value.username || '', entries: n });
-    totalEntries += n;
-  }
-
-  if (!entrants.length || totalEntries <= 0) {
-    return { winner: null, entrants: [], totalEntries: 0, totalPeople: 0, month };
-  }
-
-  /* Stable order (most entries first, then userId) so an injected RNG maps to
-     a deterministic winner — the whole point of making rng injectable. */
-  entrants.sort((a, b) => (b.entries - a.entries) || (a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0));
-
-  /* One ticket in [0, totalEntries); walk the cumulative weights. Each
-     entrant owns a band the width of their entries, so the chance of landing
-     in it is exactly entries / totalEntries. */
-  let ticket = rng() * totalEntries;
-  let winner = entrants[entrants.length - 1];
-  for (let i = 0; i < entrants.length; i++) {
-    ticket -= entrants[i].entries;
-    if (ticket < 0) { winner = entrants[i]; break; }
-  }
-
-  return { winner, entrants, totalEntries, totalPeople: entrants.length, month };
-}
-
-/* How many names the cosmetic reel shows. Bounded so a month with two
-   thousand entrants still spins a fixed-size strip. */
-const REEL_POOL_CAP = 48;
-
-/**
- * A BOUNDED, WEIGHTED display pool for the on-stream reel.
- *
- * The reel is cosmetic — the server's weighted pick above is authoritative —
- * but it should LOOK weighted: a viewer with more entries flicks past more
- * often. Sampling with replacement in proportion to entries gives that, and
- * caps the strip length regardless of how many people entered. The winner is
- * then forced into one known slot so PhamReel.strip lands the reel on the name
- * the server actually drew.
- *
- * @returns {{pool: Array<{username:string}>, winnerIndex: number}}
- */
-export function buildWeightedReelPool(entrants, winner, opts = {}) {
-  const rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
-  const cap = Math.max(1, Math.floor(opts.cap || REEL_POOL_CAP));
-  const list = (Array.isArray(entrants) ? entrants : [])
-    .filter(e => e && e.username != null && Math.floor(Number(e.entries) || 0) > 0);
-
-  if (!winner) return { pool: [], winnerIndex: 0 };
-  if (!list.length) return { pool: [{ username: winner.username }], winnerIndex: 0 };
-
-  const total = list.reduce((s, e) => s + Math.floor(Number(e.entries) || 0), 0);
-  const pool = [];
-  for (let i = 0; i < cap; i++) {
-    let ticket = rng() * total;
-    let pick = list[list.length - 1];
-    for (let j = 0; j < list.length; j++) {
-      ticket -= Math.floor(Number(list[j].entries) || 0);
-      if (ticket < 0) { pick = list[j]; break; }
-    }
-    pool.push({ username: pick.username });
-  }
-
-  /* Guarantee the drawn winner is on the strip, at a slot we return, so the
-     reel's landing row is always the real winner however the sampling fell. */
-  const idx = Math.min(cap - 1, Math.floor(rng() * cap));
-  pool[idx] = { username: winner.username };
-  return { pool, winnerIndex: idx };
-}
-
-/* ── GET — the giveaway page's data ──────────── */
+/* ── GET — claimable codes and your prize ────── */
 
 export async function onRequestGet(context) {
   const { env, request } = context;
-  return json(await getGiveawaySummary(env, getSession(request)));
+  return json(await getDropSummary(env, getSession(request)));
 }
 
 /* ── POST — redeem a dropped code ─────────────── */
@@ -548,11 +307,11 @@ export async function onRequestPost(context) {
   const { env, request } = context;
   const session = getSession(request);
 
-  /* Login is required, by design: an entry has to belong to an account for
-     the ledger to mean anything. The page gates on this too, but the check
-     lives here so it cannot be bypassed by calling the API directly. */
+  /* Login is required, by design: Sigils have to belong to an account to be
+     worth anything. The page gates on this too, but the check lives here so
+     it cannot be bypassed by calling the API directly. */
   if (!session || !session.user_id) {
-    return json({ error: 'Log in with Twitch to claim giveaway entries.' }, 401);
+    return json({ error: 'Log in with Twitch to claim Sigils.' }, 401);
   }
 
   let body;
@@ -568,16 +327,19 @@ export async function onRequestPost(context) {
       return json({ error: 'You have already claimed this code.' }, 409);
     }
     if (result.reason === 'locked') {
-      return json({ error: 'That code was won in a giveaway and only its winner can claim it.' }, 403);
+      return json({ error: 'That code was won as a prize and only its winner can claim it.' }, 403);
     }
     return json({ error: 'That code is not valid, or the 5 minutes are up.' }, 404);
   }
 
   return json({
     success: true,
+    /* `sigils` is what this pays; `entries` is kept beside it for one release
+       so a cached copy of the old page still renders a number instead of
+       "undefined Sigils" while people's browsers catch up. */
+    sigils: result.entries,
     entries: result.entries,
     tier: result.tier,
-    total: result.total,
-    month: monthKey(),
+    balance: result.total,
   });
 }

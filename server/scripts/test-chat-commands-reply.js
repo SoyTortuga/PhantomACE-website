@@ -146,7 +146,7 @@ const BOT = {
   check('Twitch gets its 200', r.status, 200);
   check('exactly one message goes out', r.sent.length, 1);
   ok('saying nothing is running', /Nothing running/.test(r.sent[0]));
-  ok('and pointing at the one that always works', /!entries/.test(r.sent[0]));
+  ok('and pointing at the one that always works', /!sigils/.test(r.sent[0]));
 }
 
 /* ── !help is the same command ───────────────────────────────────────────── */
@@ -185,7 +185,7 @@ const BOT = {
   const env = makeEnv({ ...BOT });
   const r = await say(env, '!entries');
   check('!entries replies', r.sent.length, 1);
-  ok('with their entry count', /entries in this month/.test(r.sent[0]));
+  ok('with their Sigil balance', /Sigils? to spend/.test(r.sent[0]));
 }
 
 /* ── A closed window is not offered ──────────────────────────────────────

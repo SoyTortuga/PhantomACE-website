@@ -108,7 +108,7 @@ ok('the Games card shows the banner and links to the page',
   /assets\/images\/game-sss\.webp/.test(read('games.html'))
   && /href="\/soup-salad-sandwich"/.test(read('games.html')));
 
-ok('giveaway labels the daily-sss entry source', /daily-sss'\)\s*return/.test(read('giveaway.html')));
+ok('the Sigils page labels the daily-sss source', /daily-sss'\)\s*return/.test(read('js/pages/sigils.js')));
 
 /* ══ 2. DETERMINISM ═════════════════════════════ */
 const today = dayKey();
