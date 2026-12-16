@@ -5,16 +5,18 @@
      node server/scripts/test-mana-seed.js
 
    Isolation-only: a fake in-memory KV and fake pham_session cookies, no
-   network and no Postgres. (The real route 500s until the manager maps this
-   daily's keys — but those keys already exist in the registry; the Daily Seed
-   reuses mcd_board_/mcd_user_ and the shared daily_ hub, and introduces NO new
-   KV key: the in-progress "resume" pointer lives on the existing mcd_user_
-   record.)
+   network and no Postgres. It introduces no KV key of its own: the day board
+   and the per-user record are mcd_board_/mcd_user_, and the in-progress
+   "resume" pointer lives on the existing mcd_user_ record.
 
-   What it proves, matching the framework contract (functions/api/daily/state.js):
-     1. WIRING (grep): the handler reports to the hub via markDailyComplete with
-        id 'mana-seed', imports daily/state.js, and the mcd_ keys it writes are
-        in the registry. The client page drives start-daily and the daily board.
+   THE DAILY CHALLENGES HUB IS GONE. The seed stayed because a shared roll
+   everyone plays for the best score is a Mana Clash mode in its own right,
+   not a line on a checklist, and it keeps its own reward (the board and the
+   achievements). It no longer reports anywhere.
+
+   What it proves:
+     1. WIRING (grep): the mcd_ keys the handler writes are in the registry,
+        and the client page drives start-daily and the daily board.
      2. DETERMINISM: the day's dice stream is pure per (dayKey, position), so two
         players on the same day draw the identical opening roll — the puzzle is
         the choices, not the luck.
@@ -22,10 +24,10 @@
         minting a fresh one, so a restart can't reset the total and replay the
         fixed dice for a better score. Server-authoritative — re-checked against
         the stored record.
-     4. ONE SCORED RUN PER PACIFIC DAY: recordDaily records the first completion
-        only; a second is a no-op on the board and on the hub.
-     5. markDailyComplete FIRES once, marks 'mana-seed' done on the shared
-        record, and pays NO giveaway entries (Mana Clash pays its own reward).
+     4. ONE SCORED RUN PER PACIFIC DAY: recordDaily records the first
+        completion only; a second is a no-op on the board.
+     5. IT PAYS NO SITE CURRENCY. Mana Clash pays its own reward, and always
+        did — that must not drift now the hub is not there to be deferred to.
    ══════════════════════════════════════════════ */
 
 import fs from 'node:fs';
@@ -34,7 +36,6 @@ import { fileURLToPath } from 'node:url';
 
 import * as mc from '../../functions/api/mana-clash.js';
 import { streamFace, dailyDeal, recordDaily } from '../../functions/api/mana-clash.js';
-import { getDailyState, readDaily, CHALLENGES } from '../../functions/api/daily/state.js';
 import { dayKey } from '../../functions/api/season-time.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -95,15 +96,14 @@ const today = dayKey();
 
 /* ══ 1. WIRING (grep of source) ══════════════════ */
 const src = read('functions/api/mana-clash.js');
-ok('handler reports to the hub with markDailyComplete',
-  /markDailyComplete\(\s*env\s*,\s*id\s*,\s*p\.displayName\s*,\s*'mana-seed'\s*\)/.test(src));
-ok("the daily id is 'mana-seed'", /'mana-seed'/.test(src));
-ok('handler imports the hub framework', /import\(['"]\.\/daily\/state\.js['"]\)/.test(src));
+/* The hub is gone, and nothing may quietly keep calling into it: a stale
+   import of a deleted module fails the rig's boot, not this test. */
+ok('the handler no longer reports to a hub', !/markDailyComplete/.test(src));
+ok('and does not import the deleted framework', !/daily\/state\.js/.test(src));
 
 const registry = read('server/lib/registry.js');
 ok('registry maps mcd_board_ (the day board, with a TTL)', /prefix:\s*'mcd_board_'/.test(registry));
 ok('registry maps mcd_user_ (the per-user daily record / resume pointer)', /prefix:\s*'mcd_user_'/.test(registry));
-ok('registry maps the daily_ hub prefix', /prefix:\s*'daily_'/.test(registry));
 
 const page = read('games/mana-clash/index.html');
 ok('the page has the daily card + button + board', /id="dailyCard"/.test(page) && /id="dailyBtn"/.test(page) && /id="dailyBoard"/.test(page));
@@ -176,8 +176,8 @@ await (async function resumeNotRedeal() {
   check('an in-progress (unscored) run reads as not-yet-played on the board', boardRes.you && boardRes.you.played, false);
 })();
 
-/* ══ 4 & 5. ONE SCORED RUN PER DAY + markDailyComplete ══ */
-await (async function oneScoredRunAndHub() {
+/* ══ 4 & 5. ONE SCORED RUN PER DAY ═══════════ */
+await (async function oneScoredRunPerDay() {
   const env = fakeEnv();
   /* A finished solo daily run, the shape settle() hands recordDaily. */
   const finishedRoom = () => ({
@@ -194,30 +194,25 @@ await (async function oneScoredRunAndHub() {
   check('the user record is the scored result', userRec.dayKey, today);
   check('score recorded', userRec.score, 4200);
 
-  /* The hub was told, on the shared record. 'mana-seed' may not yet be in
-     CHALLENGES (the manager appends it), so read the raw done-list rather than
-     getDailyState, which only maps the live CHALLENGES. */
-  const rec = await readDaily(env, 'comp1');
-  ok('the hub marked mana-seed done today', Array.isArray(rec.done[today]) && rec.done[today].includes('mana-seed'));
+  /* Nothing is written outside Mana Clash's own keys. The hub record used
+     to be the one exception; with it gone, a daily_ row appearing here would
+     mean something still reports to a page that does not exist. */
+  ok('no hub record is written', ![...env.MARKETPLACE.store.keys()].some(k => k.startsWith('daily_')));
 
-  /* Mana Clash pays its OWN reward (board + achievements), NOT giveaway
-     entries. The framework's meta reward is only for clearing the WHOLE day,
-     which one daily cannot do, so no entries were minted here. */
+  /* Mana Clash pays its OWN reward (board + achievements) and no site
+     currency — unchanged by the hub going away. */
   let entries = 0;
   for (const [, v] of env.MARKETPLACE.store) {
     try { const r = JSON.parse(v); if (r && r.entries != null) entries += Number(r.entries) || 0; } catch {}
   }
   check('no giveaway entries paid by the game daily', entries, 0);
 
-  /* A second completion the same day is a no-op: the board stays at one, and
-     the hub done-list still has a single mana-seed. */
+  /* A second completion the same day is a no-op: the board stays at one. */
   const higher = finishedRoom(); higher.players.comp1.total = 9999;
   await recordDaily(env, higher);
   const board2 = await env.MARKETPLACE.get('mcd_board_' + today, 'json');
   check('second run does not add a board row', board2.length, 1);
   check('second run cannot beat the recorded score', board2[0].score, 4200);
-  const rec2 = await readDaily(env, 'comp1');
-  check('hub still shows mana-seed done exactly once', rec2.done[today].filter(x => x === 'mana-seed').length, 1);
 })();
 
 /* After scoring, start-daily deals a fresh UNSCORED "replay for fun" run — it
@@ -229,9 +224,22 @@ await (async function replayAfterScoredIsFresh() {
   ok('and it is not a resume', !r.resumed);
 })();
 
-/* Sanity: the framework hub it reports into is the one we expect. */
-ok('hub CHALLENGES is an array with the shipped dailies',
-  Array.isArray(CHALLENGES) && CHALLENGES.some(c => c.id === 'daily-rite'));
+/* The hub is deleted, not merely unreferenced. A file left behind under
+   functions/ with no handler and no NON_ROUTE_MODULES entry crashes the
+   rig's boot, so its absence is worth asserting rather than assuming. */
+{
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+  ok('the Daily Challenges framework is gone',
+    !fs.existsSync(path.join(REPO, 'functions/api/daily/state.js')));
+  ok('and so is the hub route',
+    !fs.existsSync(path.join(REPO, 'functions/api/daily/index.js')));
+  ok('and the page', !fs.existsSync(path.join(REPO, 'daily.html')));
+  const router = read('server/router.js');
+  ok('the router no longer declares the framework', !/api\/daily\//.test(router));
+}
 
 console.log('');
 if (failures.length) {

@@ -24,9 +24,10 @@
 
    THE REWARD IS THE GAME'S OWN CURRENCY — a Cursed Relic (sc_relics_<userId>),
    granted once per day on the first clear, which the game turns into a small
-   permanent click-power bonus. It is NOT a giveaway entry: the site-wide meta
-   reward for clearing every daily is the framework's job (markDailyComplete),
-   and is paid there, once, so this never double-pays the engagement currency.
+   permanent click-power bonus. That relic is now the WHOLE reward: the Daily
+   Challenges hub that used to pay a site-wide bonus on top for clearing every
+   daily is gone, and this curse is a Skull Clicker feature rather than an
+   entry in a list somewhere else.
    ══════════════════════════════════════════════ */
 
 import { dayKey } from './season-time.js';
@@ -307,10 +308,6 @@ export async function onRequestPost(context) {
     try {
       relics = await grantRelic(env, userId, day, curse.id);
     } catch (err) { console.error('[skull-curse] relic grant failed:', err && err.message); }
-    try {
-      const { markDailyComplete } = await import('./daily/state.js');
-      await markDailyComplete(env, userId, session.display_name, 'skull-curse');
-    } catch (err) { console.error('[skull-curse] daily hub report failed:', err && err.message); }
   }
 
   return json({

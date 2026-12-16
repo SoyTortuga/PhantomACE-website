@@ -15,10 +15,11 @@
        (same for everyone, no reroll), every curse in the bank is beatable.
      • SERVER-AUTHORITATIVE — one POST cannot one-shot the target (the per-flush
        cap holds); the server, not the client, decides bones and completion.
-     • ONE PER PACIFIC DAY — a clear is idempotent; no second relic, no second
-       hub report.
-     • markDailyComplete — a clear records 'skull-curse' on the shared daily
-       record exactly once.
+     • ONE PER PACIFIC DAY — a clear is idempotent; no second relic.
+     • NOTHING OUTSIDE ITS OWN KEYS. The Daily Challenges hub is gone, so a
+       clear writes sc_curse_ and sc_relics_ and nothing else. The curse
+       stayed because the relic it pays is real Skull Clicker progression,
+       not a tick on a list.
      • SEPARATION — a full run never reads or writes sc_save_ (the main /
        prestige save is untouched); the reward is the game's own Cursed Relic.
    ══════════════════════════════════════════════ */
@@ -29,7 +30,6 @@ import { fileURLToPath } from 'node:url';
 
 import * as curse from '../../functions/api/skull-curse.js';
 import { dayKey } from '../../functions/api/season-time.js';
-import { readDaily, dailyKey } from '../../functions/api/daily/state.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../..');
@@ -102,14 +102,11 @@ const today = dayKey();
 /* ══ WIRING (informational — the manager owns these shared edits) ══ */
 {
   const registry = read('server/lib/registry.js');
-  const challenges = read('functions/api/daily/state.js');
   const curseWired = /prefix:\s*'sc_curse_'/.test(registry);
   const relicsWired = /prefix:\s*'sc_relics_'/.test(registry);
-  const challengeWired = /id:\s*'skull-curse'/.test(challenges);
   console.log('  wiring (manager-owned, not a failure here):');
   console.log(`    registry sc_curse_ prefix ....... ${curseWired ? 'present' : 'PENDING'}`);
   console.log(`    registry sc_relics_ prefix ...... ${relicsWired ? 'present' : 'PENDING'}`);
-  console.log(`    CHALLENGES skull-curse entry .... ${challengeWired ? 'present' : 'PENDING'}`);
   /* The route carries handlers, so it is auto-routed — no NON_ROUTE edit. */
   ok('skull-curse.js exports onRequestGet/onRequestPost',
     typeof curse.onRequestGet === 'function' && typeof curse.onRequestPost === 'function');
@@ -189,7 +186,7 @@ const today = dayKey();
     !last.run.done && last.run.bones < c.target);
 }
 
-/* ══ A FULL CLEAR: completion, reward, hub report, idempotency ══ */
+/* ══ A FULL CLEAR: completion, reward, idempotency ══ */
 {
   const env = fakeEnv();
   const c = curse.todaysCurse(today);
@@ -199,11 +196,11 @@ const today = dayKey();
   check('completion caps bones at the target', last.run.bones, c.target);
   check('a clear grants exactly one Cursed Relic', last.run.relics, 1);
 
-  /* The shared daily record was marked — exactly once, under 'skull-curse'. */
-  const rec = await readDaily(env, 'u3');
-  ok("markDailyComplete recorded 'skull-curse' today",
-    rec && rec.done && Array.isArray(rec.done[today]) && rec.done[today].includes('skull-curse'));
-  check("it recorded skull-curse once", (rec.done[today] || []).filter(x => x === 'skull-curse').length, 1);
+  /* Nothing is reported anywhere. The hub record used to be the one key
+     this wrote outside its own family; a daily_ row appearing now would
+     mean something still calls into a deleted module. */
+  ok('no hub record is written',
+    ![...env.MARKETPLACE.store.keys()].some(k => k.startsWith('daily_')));
 
   /* Idempotent: striking again the same day neither re-clears nor re-pays. */
   const again = await strike(env, 'u3', c.reqCap);
@@ -233,7 +230,7 @@ const today = dayKey();
   const keys = [...env.MARKETPLACE.store.keys()];
   ok('a curse run writes sc_curse_<user>', keys.includes('sc_curse_u4'));
   ok('a curse run writes sc_relics_<user>', keys.includes('sc_relics_u4'));
-  ok('a curse run writes the shared daily_<user>', keys.includes(dailyKey('u4')));
+  ok('and writes NO hub record', !keys.some(k => k.startsWith('daily_')));
   ok('the curse never created a stray sc_save_ for anyone else',
     keys.filter(k => k.startsWith('sc_save_')).length === 1);
 }

@@ -199,6 +199,13 @@ export function createStatic(root) {
          people's clients. */
       { from: ['giveaway'],             to: '/sigils' },
       { from: ['giveaway.html'],        to: '/sigils' },
+      /* The Daily Challenges hub was stood down. The three dailies that
+         were worth keeping are modes inside the games themselves now, so
+         /daily points at the games list rather than 404ing on everyone
+         who still has it bookmarked or who clicks it in a chat message
+         from back when the bot linked it every morning. */
+      { from: ['daily'],                to: '/games' },
+      { from: ['daily.html'],           to: '/games' },
     ];
     for (const m of MOVED) {
       if (m.from.every((seg, i) => segments[i] === seg)) {

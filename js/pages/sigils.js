@@ -65,6 +65,11 @@
       if (src === 'chat-vote') return 'Chat vote';
       if (src.startsWith('quest:')) return 'Weekly quest';
       if (src === 'chat-scramble') return 'Chat scramble';
+      /* THE DAILY CHALLENGES ARE GONE, and these three stay anyway. They
+         name Sigils people already earned, and a ledger row that cannot
+         name its own source reads as a raw slug in somebody's history.
+         Nothing grants them any more; these are here to keep the past
+         legible. */
       if (src === 'daily-clear') return 'Daily clear';
       if (src === 'daily-rite') return 'The Daily Rite';
       if (src === 'daily-sss') return 'Soup, Salad, or Sandwich';

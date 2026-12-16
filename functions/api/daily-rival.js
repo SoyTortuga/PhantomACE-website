@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════
-   /api/daily-rival — Dino Park's entry in the Daily Challenges
+   /api/daily-rival — Dino Park's one fight a day
 
      GET  /api/daily-rival  → today's rival (the SAME beast for everyone),
                               your eligible dinos, and your result if you have
@@ -21,12 +21,14 @@
    decision is WHICH dino to commit against a rival whose archetype and stats
    are shown up front, and they commit it once a day.
 
-   DONE-ON-ATTEMPT, REWARD-ON-WIN, mirroring the Rite. Completing the fight is
-   what marks the daily done for the hub streak (markDailyComplete); winning is
-   what pays Dino Park's OWN currency — coins plus care XP into the champion's
-   shared xp pool, the same level caring raises. A loss pays only a little
-   training XP. NO giveaway entries here: the site-wide meta reward for clearing
-   every daily is the framework's job, so this never double-pays.
+   REWARD-ON-WIN. Winning pays Dino Park's OWN currency — coins plus care XP
+   into the champion's shared xp pool, the same level caring raises. A loss pays
+   only a little training XP.
+
+   THE DAILY CHALLENGES HUB IS GONE, and with it the cross-game streak this
+   used to report into. The rival fight stayed because it is a real Dino Park
+   mechanic — one decision a day about which beast to send — rather than a line
+   on a checklist. The route keeps its name so saves and bookmarks do not move.
 
    SETTLEMENT rides the save's grantSeq/marketOps protocol (applyCoins + a
    'carexp' op), exactly like the energy-gated battle route, so a stale client
@@ -45,7 +47,6 @@ import {
   createBattle, resolveToEnd, deriveStats, movesetFor,
   careLevelFromXp, careXpProgress, seedToInt, MOVES,
 } from './dino-battle/engine.js';
-import { markDailyComplete } from './daily/state.js';
 
 const DAILY_ID = 'dino-rival';
 const rivalKey = (userId) => `dino_rival_${userId}`;
@@ -262,8 +263,6 @@ export async function onRequestPost(context) {
       return cur;
     });
   }
-  const daily = await markDailyComplete(env, userId, session.display_name, DAILY_ID);
-
   const r = claim.record;
   return json({
     success: true,
@@ -272,8 +271,6 @@ export async function onRequestPost(context) {
       leveledTo: settlement.leveledTo, log: r.log,
     },
     championName,
-    cleared: !!(daily && daily.newlyCleared),
-    streak: daily && daily.streak,
   });
 }
 

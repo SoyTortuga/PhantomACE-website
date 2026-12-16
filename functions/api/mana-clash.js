@@ -1684,12 +1684,6 @@ export async function recordDaily(env, room) {
      pays its OWN reward through its day board and achievements, NOT giveaway
      entries (the framework grants the site-wide meta reward for clearing every
      daily), so this only reports completion. */
-  try {
-    const { markDailyComplete } = await import('./daily/state.js');
-    await markDailyComplete(env, id, p.displayName, 'mana-seed');
-  } catch (err) {
-    console.error('[mana-clash] daily hub report failed:', err && err.message);
-  }
 }
 
 async function withRoom(env, code, fn) {

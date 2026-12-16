@@ -70,12 +70,6 @@ export const NON_ROUTE_MODULES = new Set([
   /* Ad break state: whether one is running, and when the next is due.
      Library, no handler. Covered by server/scripts/test-ad-break.js. */
   'api/ads/state.js',
-
-  /* Daily Challenges shared framework (markDailyComplete / getDailyState).
-     Library, no handler; the hub (api/daily/index.js) and the Rite
-     (api/daily/rite.js) are the routes. Covered by test-daily.js. */
-  'api/daily/state.js',
-
   /* The shared Twitch app access token. Library, no handler. */
   'api/auth/app-token.js',
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* ══════════════════════════════════════════════
-   DAILY RIVAL — Dino Park's daily challenge
+   DAILY RIVAL — Dino Park's one fight a day
 
      node server/scripts/test-dino-rival.js
 
@@ -15,8 +15,9 @@
      3. SERVER-AUTHORITATIVE REWARD — a win pays Dino Park coins + care XP into
         the CHAMPION's shared xp pool via a 'carexp' op and a grantSeq bump; the
         body's figures are ignored by construction (nothing reads them).
-     4. markDailyComplete is called exactly once for 'dino-rival' per day (the
-        hub shows it done), done-on-attempt whether the fight is won or lost.
+     4. ONE FIGHT A DAY stands on its own. The Daily Challenges hub this
+        used to report into is gone; the rival stayed because it is a real
+        Dino Park decision — which beast to send — not a line on a checklist.
 
    Plus the wiring greps that would silently 500/crash the rig if they drift.
    ══════════════════════════════════════════════ */
@@ -26,7 +27,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import * as rival from '../../functions/api/daily-rival.js';
-import { readDaily } from '../../functions/api/daily/state.js';
 import { dayKey } from '../../functions/api/season-time.js';
 import { careLevelFromXp } from '../../functions/api/dino-battle/engine.js';
 
@@ -130,23 +130,13 @@ function entriesFor(env, userId) {
 
 const today = dayKey();
 
-/* The hub's CHALLENGES list does not yet carry the dino-rival entry (that is a
-   manager-owned edit). markDailyComplete still records the id in the per-user
-   done-map regardless, so completion is verified against the raw record. */
-async function markedDone(env, userId, id = 'dino-rival') {
-  const rec = await readDaily(env, userId);
-  return Array.isArray(rec.done && rec.done[today]) && rec.done[today].includes(id);
-}
-
 /* ══ 1. WIRING ══════════════════════════════════
    The registry prefix and the CHALLENGES entry live in files the MANAGER owns
    and applies (this agent must not edit them), so they are reported as pending
    rather than failed — the route is isolation-tested until those land. */
 const registry = read('server/lib/registry.js');
-const stateSrc = read('functions/api/daily/state.js');
 const pending = [];
 if (!/prefix:\s*'dino_rival_'/.test(registry)) pending.push("registry.js: add { prefix: 'dino_rival_', table: 'dino_parks', expiry: 'none' }");
-if (!/id:\s*'dino-rival'/.test(stateSrc)) pending.push("daily/state.js: append the dino-rival CHALLENGES entry");
 
 const html = read('games/dino-park/index.html');
 ok('the game has a daily-rival panel', /id="dailyRivalPanel"/.test(html));
@@ -218,11 +208,10 @@ await (async function winPaysAndMarksDone() {
     save.state.marketOps.some(o => o.t === 'carexp' && o.uid === 'champ' && o.d === d.result.xp));
   ok('a coins op was pushed', save.state.marketOps.some(o => o.t === 'coins' && o.d === d.result.coins));
 
-  /* Completion recorded for the hub; the meta reward (giveaway entries) is the
-     framework's job on a WHOLE-DAY clear, NOT this route's — the rival itself
-     pays only Dino Park currency, so it grants no entries on its own. */
-  ok('markDailyComplete recorded dino-rival done', await markedDone(env, winner));
-  check('the rival itself pays no giveaway entries', entriesFor(env, winner), 0);
+  /* The rival pays Dino Park currency and nothing else. It never paid the
+     site-wide currency even when the hub existed, and with the hub gone
+     there is nothing else it could pay. */
+  check('the rival pays no site currency', entriesFor(env, winner), 0);
 })();
 
 await (async function secondAttemptRefused() {
@@ -248,9 +237,9 @@ await (async function secondAttemptRefused() {
   check('grantSeq unchanged by the refused attempt', saveAfterSecond.state.grantSeq, seqAfterFirst);
 })();
 
-await (async function lossStillMarksDoneButPaysNoCoins() {
-  /* A level-1 weakling loses, but the attempt still counts for the hub
-     (done-on-attempt), and only a little training XP is paid — no coins. */
+await (async function lossSpendsTheDayButPaysNoCoins() {
+  /* A level-1 weakling loses: the attempt is still spent for the day, and
+     only a little training XP is paid — no coins. */
   const loser = await findSeedFor(false, 'weak');
   ok('found a seed where the weakling loses today', loser !== null);
   const env = fakeEnv(seedSave(loser));
@@ -267,7 +256,13 @@ await (async function lossStillMarksDoneButPaysNoCoins() {
   check('no coins credited on a loss', save.state.coins, 100);
   ok('training XP still added to the fighter', save.state.park.find(x => x.uid === 'weak').xp === d.result.xp);
 
-  ok('a loss still marks the daily done (done-on-attempt)', await markedDone(env, loser));
+  /* The real point of done-on-attempt: a loss must not buy a second go.
+     That used to be read off the hub's done-map; now it is read off the
+     route itself refusing. */
+  const retry = await rival.onRequestPost({
+    env, request: sessionReq('/api/daily-rival', { userId: loser, method: 'POST', body: { uid: 'weak' } }),
+  });
+  check('a loss still spends the day', retry.status, 409);
 })();
 
 await (async function getAfterFightingReturnsRecord() {
