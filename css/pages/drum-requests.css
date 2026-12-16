@@ -462,3 +462,26 @@
   text-transform: uppercase;
   color: var(--text-dim);
 }
+
+/* A listed song that names the version PhantomACE plays. */
+.dq-listed-link {
+  color: var(--text-pri);
+  text-decoration: none;
+  border-bottom: 1px solid var(--border-mid);
+}
+
+.dq-listed-link:hover {
+  color: var(--red);
+  border-bottom-color: var(--red);
+}
+
+.dq-mod-url { flex: 1 1 12rem; }
+
+/* Whether a listed song has a video pinned to it. */
+.dq-cat-url {
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}

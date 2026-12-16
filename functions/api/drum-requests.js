@@ -48,6 +48,8 @@
 
 import { isModerator, isBroadcaster } from './admin/moderators.js';
 import { pollNewTips, markApplied, isConnected, norm } from './streamlabs.js';
+import { linksFor, idFromText, watchUrl } from './youtube.js';
+import * as discord from './discord.js';
 
 export const QUEUE_KEY = 'drum_queue';
 
@@ -280,6 +282,68 @@ async function resolveTipper(env, name) {
   }
 }
 
+/* ── TELLING DISCORD ───────────────────────────────────
+   A request that has been queued but not yet posted carries
+   announced:false. This finds them, posts ONE message for the lot, and
+   marks them. Run after the tips are applied, outside the lock.
+
+   THE ORDER IS THE SAME LESSON AS THE TIP CURSOR: post first, mark
+   second. A crash in between posts twice, which is noise; marking first
+   and crashing would silently swallow the announcement for a song
+   somebody paid for. Noise is the better failure.
+
+   WHAT NEVER GOES TO DISCORD: what anybody paid. The channel is public,
+   searchable and permanent, so it gets the song and the name and nothing
+   else — a stricter rule than the site's own, deliberately.
+
+   A HAND-ADDED REQUEST IS NOT ANNOUNCED. The post says a request came in
+   and who asked; a moderator adding a song themselves is not that, and
+   announcing it would credit a request to whoever was typed in the box. */
+async function announceNew(env) {
+  if (!discord.isConfigured(env)) return { posted: 0, error: null };
+
+  const q = await readQueue(env);
+  const pending = q.requests.filter(r => r.announced === false);
+  if (!pending.length) return { posted: 0, error: null };
+
+  let links;
+  try {
+    links = await linksFor(env, pending.map(r => ({
+      song: r.song, message: r.tipMessage || '', listedUrl: r.listedUrl || '',
+    })));
+  } catch {
+    links = new Map();
+  }
+
+  const rows = pending.map(r => ({
+    song: r.song,
+    by: r.by,
+    url: (links.get(r.song) || {}).url || '',
+  }));
+
+  const res = await discord.post(env, discord.requestMessage(rows));
+  /* Left unmarked on failure, so the next poll tries again. */
+  if (!res.ok) return { posted: 0, error: res.reason };
+
+  const ids = new Set(pending.map(r => r.id));
+  await env.MARKETPLACE.mutate(QUEUE_KEY, (raw) => {
+    const qq = normalise(raw);
+    let changed = false;
+    for (const row of qq.requests) {
+      if (!ids.has(row.id) || row.announced !== false) continue;
+      row.announced = true;
+      /* The tip note has done its job. Holding everyone's message in the
+         queue for the rest of the stream is a copy nobody asked for. */
+      delete row.tipMessage;
+      delete row.listedUrl;
+      changed = true;
+    }
+    return changed ? qq : undefined;
+  });
+
+  return { posted: rows.length, error: null };
+}
+
 /* ── APPLYING STREAMLABS TIPS ─────────────────────────────────────────
    Polled lazily, off the queue's own GET, rather than from a background
    worker. The page polls every few seconds while anyone has it open, which
@@ -388,6 +452,16 @@ async function applyTips(env, { force = false } = {}) {
         tipped: true,
         tipSeq: q.tipSeq,
         tip: { amount: tip.amount, currency: tip.currency, by: tip.name, listed: !!listed },
+        /* Not yet posted to Discord. Set here rather than announced inside
+           this mutate because posting is a network call and this is holding
+           an advisory lock. */
+        announced: false,
+        /* Kept only until the announcement goes out: the tip message may
+           contain a YouTube link the tipper chose, which beats anything a
+           search would turn up. Cleared when announced, so the queue does
+           not carry a copy of everyone's tip note around. */
+        tipMessage: song === tip.message ? '' : clean(tip.message, MAX_SONG),
+        listedUrl: listed ? (listed.url || '') : '',
       });
       created++;
       changed = true;
@@ -420,6 +494,13 @@ export async function onRequestGet(context) {
      streamlabs.js; a failure there is swallowed and the queue still renders. */
   const tipState = await applyTips(env);
 
+  /* After the tips, because a tip queued a moment ago should go out in the
+     same pass rather than waiting for the next one. Its own failures are
+     swallowed the same way: Discord being down cannot stop the queue from
+     rendering. */
+  let announced = { posted: 0, error: null };
+  try { announced = await announceNew(env); } catch { announced = { posted: 0, error: 'failed' }; }
+
   const q = await readQueue(env);
   const catalogue = await readCatalogue(env);
 
@@ -444,7 +525,7 @@ export async function onRequestGet(context) {
        seeing the prices and which songs are on the cheaper list. */
     prices: prices(env),
     currency: expectedCurrency(env),
-    catalogue: catalogue.songs.map(x => ({ id: x.id, song: x.song })),
+    catalogue: catalogue.songs.map(x => ({ id: x.id, song: x.song, url: x.url || '' })),
     canModerate: mod,
     /* MODERATORS ONLY, all of it. A parked tip carries the tipper's name,
        their note and what they paid; none of that is the queue's business
@@ -456,6 +537,11 @@ export async function onRequestGet(context) {
         connected: await isConnected(env),
         error: tipState.error,
         lastCreated: tipState.created,
+      },
+      discord: {
+        configured: discord.isConfigured(env),
+        error: announced.error,
+        lastPosted: announced.posted,
       },
     } : {}),
   });
@@ -759,6 +845,15 @@ async function refreshTips(env) {
 async function catalogueAdd(env, body) {
   const song = clean(body.song, MAX_SONG);
   if (song.length < 2) return json({ error: 'Give the song a name.' }, 400);
+
+  /* An optional YouTube link: the arrangement PhantomACE actually plays,
+     rather than whatever a search would turn up. Stored as a canonical
+     watch URL from the id, so a link pasted with tracking parameters or
+     from the shortener is not kept verbatim. Anything that is not a
+     YouTube link is dropped rather than refused — the song is the point
+     and a bad link should not block adding it. */
+  const videoId = idFromText(body.url);
+  const url = videoId ? watchUrl(videoId) : '';
   let outcome = null;
 
   await env.MARKETPLACE.mutate(CATALOGUE_KEY, (raw) => {
@@ -772,7 +867,7 @@ async function catalogueAdd(env, body) {
       return undefined;
     }
     c.seq = (c.seq || 0) + 1;
-    c.songs.push({ id: 'cat_' + c.seq, song, at: Date.now() });
+    c.songs.push({ id: 'cat_' + c.seq, song, url, at: Date.now() });
     outcome = { ok: true };
     return c;
   });

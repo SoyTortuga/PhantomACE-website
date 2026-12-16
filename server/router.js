@@ -45,6 +45,14 @@ export const NON_ROUTE_MODULES = new Set([
      refresh tokens. */
   'api/streamlabs.js',
 
+  /* Posting a drum request to a Discord channel, and finding the YouTube
+     link that goes in it. Libraries, no handlers; the caller is
+     drum-requests.js. discord.js holds the webhook URL, which is itself
+     the credential - publishing it as a route would hand out the ability
+     to post in the channel. */
+  'api/discord.js',
+  'api/youtube.js',
+
   /* Crafty Controller client - status and console commands for the
      Minecraft server. Library, no handler; the only callers are the
      /api/minecraft routes beside it. */

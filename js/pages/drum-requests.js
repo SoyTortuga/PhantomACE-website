@@ -129,7 +129,7 @@
     wrap.hidden = !songs.length;
     if (wrap.hidden) { clear(host); listedShowing = null; return; }
 
-    var sig = songs.map(function (x) { return x.id; }).join(',') + '|' + (state.prices || {}).listed;
+    var sig = songs.map(function (x) { return x.id + ':' + (x.url ? 1 : 0); }).join(',') + '|' + (state.prices || {}).listed;
     if (sig === listedShowing) return;
     listedShowing = sig;
 
@@ -142,7 +142,21 @@
     }
 
     clear(host);
-    songs.forEach(function (x) { host.appendChild(el('li', 'dq-listed-song', x.song)); });
+    songs.forEach(function (x) {
+      var li = el('li', 'dq-listed-song');
+      if (x.url) {
+        /* rel=noopener because target=_blank without it hands the opened
+           page a handle back to this one. */
+        var a = el('a', 'dq-listed-link', x.song);
+        a.href = x.url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        li.appendChild(a);
+      } else {
+        li.textContent = x.song;
+      }
+      host.appendChild(li);
+    });
   }
 
   /* ── Now playing ─────────────────────────────────────────────────── */
@@ -351,6 +365,12 @@
     var warn = note.querySelector('.dq-sl-warn');
     if (warn) warn.remove();
 
+    var dc = state.discord;
+    if (dc && dc.configured && dc.error && dc.error !== 'rate-limited') {
+      note.appendChild(el('span', 'dq-sl-warn',
+        ' Discord posts are failing (' + dc.error + '); requests are queued either way.'));
+    }
+
     var msg = null;
     if (!sl.connected) {
       msg = 'Streamlabs is not connected, so tips are not being read. Connect it at /api/admin/streamlabs.';
@@ -392,7 +412,7 @@
     if (!host || !state.canModerate) return;
 
     var songs = state.catalogue || [];
-    var sig = songs.map(function (x) { return x.id; }).join(',');
+    var sig = songs.map(function (x) { return x.id + ':' + (x.url ? 1 : 0); }).join(',');
     if (sig === catShowing) return;
     catShowing = sig;
 
@@ -408,6 +428,9 @@
     songs.forEach(function (x) {
       var r = el('div', 'dq-cat-row');
       r.appendChild(el('span', 'dq-cat-song', x.song));
+      /* Which songs still need a link, at a glance — without one the
+         Discord post falls back to a search page. */
+      r.appendChild(el('span', 'dq-cat-url', x.url ? 'linked' : 'no link'));
       var rm = el('button', 'dq-mini', 'Remove');
       rm.type = 'button';
       rm.addEventListener('click', function () { act({ action: 'catalogue-remove', id: x.id }); });
@@ -438,8 +461,9 @@
 
   function wireMod() {
     wireAdd('dqCatAddBtn', 'dqCatSong', function (song) {
-      return { action: 'catalogue-add', song: song };
-    });
+      var u = $('dqCatUrl');
+      return { action: 'catalogue-add', song: song, url: u ? u.value.trim() : '' };
+    }, 'dqCatUrl');
     wireAdd('dqAddBtn', 'dqAddSong', function (song) {
       var by = $('dqAddBy');
       return { action: 'request', song: song, by: by ? by.value.trim() : '', tipped: false };

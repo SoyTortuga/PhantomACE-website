@@ -335,6 +335,16 @@ export const SINGLETONS = {
      viewers, and 'none' because it is curated state, not a cache: expiring
      it would silently re-price every song at the custom rate. */
   drum_catalogue:        { table: 'singletons', expiry: 'none' },
+
+  /* Songs already resolved to a YouTube video, so a song asked for twice
+     is looked up once. The Data API allows about 100 searches a day, which
+     is the whole reason this exists. Bounded by the handler (CACHE_CAP).
+     'none' because expiring it would silently start spending that
+     allowance again on songs already known. */
+  yt_link_cache:         { table: 'singletons', expiry: 'none' },
+  /* When Discord last said 429, and how long it asked us to wait. Tiny and
+     overwritten, never grown. */
+  discord_state:         { table: 'singletons', expiry: 'none' },
   hype_train_active:     { table: 'singletons', expiry: 'real' },
   hype_train_site:       { table: 'singletons', expiry: 'real' },
   hype_train_drops:      { table: 'singletons', expiry: 'real' },
