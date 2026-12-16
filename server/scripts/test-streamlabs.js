@@ -152,6 +152,49 @@ async function get(env, uid) {
   const two = [...reqs, { id: 'r4', song: 'Painkiller', by: 'Corvus' }];
   check('a name with two requests refuses', matchTip({ message: '', name: 'Corvus' }, two), null);
 
+  /* WORD SETS, NOT SUBSTRINGS. The case that drove this: a filler word in
+     the middle of an otherwise exact tip. Substring matching missed it and
+     fell back to the name check, which only rescues the tipper whose
+     Streamlabs name matches their Twitch one — most do not. Every one of
+     these must match on the MESSAGE, from a tipper nobody recognises. */
+  {
+    const idiot = [{ id: 'g1', song: 'American Idiot — Green Day', by: 'Nyx' }];
+    const wordings = [
+      'American Idiot by Green Day',
+      'play American Idiot by Green Day please',
+      'American Idiot - Green Day',
+      'american idiot!!',
+      'American Idiot',
+      'Green Day',
+      'can you do green day american idiot',
+    ];
+    for (const w of wordings) {
+      const m = matchTip({ message: w, name: 'NobodyKnowsMe' }, idiot);
+      check('a stranger tipping ' + JSON.stringify(w) + ' matches on the message',
+        m && m.how, 'message');
+    }
+  }
+
+  /* And the guards that keep word matching from over-reaching. */
+  {
+    const day = [{ id: 'd1', song: 'Green Day Medley', by: 'Nyx' }];
+    check('a whole-word match does not fire on a longer word',
+      matchTip({ message: 'great stream today', name: 'Stranger' }, day), null);
+    check('thanks is not a song request',
+      matchTip({ message: 'thanks for the stream', name: 'Stranger' }, day), null);
+
+    /* Two Green Day songs queued and a tip naming only the band: still
+       ambiguous, still refused, word sets or not. */
+    const both = [
+      { id: 'b1', song: 'American Idiot — Green Day', by: 'A' },
+      { id: 'b2', song: 'Basket Case — Green Day', by: 'B' },
+    ];
+    check('a band name covering two queued songs refuses',
+      matchTip({ message: 'green day please', name: 'Stranger' }, both), null);
+    check('but naming one of them is unambiguous',
+      matchTip({ message: 'basket case by green day', name: 'Stranger' }, both).request.id, 'b2');
+  }
+
   check('an unknown tipper with no message matches nothing',
     matchTip({ message: '', name: 'Stranger' }, reqs), null);
   /* A short message must not substring-match its way across the queue. */

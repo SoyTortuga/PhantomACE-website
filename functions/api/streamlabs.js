@@ -271,9 +271,28 @@ export function norm(s) {
     .trim();
 }
 
-/* Below this many characters a substring match means nothing — "yes" would
-   match half the queue. */
+/* Below this many characters a match means nothing — "yes" would match
+   half the queue. */
 const MIN_SONG_MATCH = 6;
+
+function words(s) {
+  return norm(s).split(' ').filter(Boolean);
+}
+
+/* Every word of `need` appears among `have`. WHOLE WORDS, not substrings:
+   this is what stops a song called "Day" matching a tip that says "today",
+   and it is why the filler people pad a tip with costs nothing.
+
+   Substring matching was the first attempt and it failed the single most
+   likely case. A request typed "American Idiot — Green Day" against a tip
+   reading "American Idiot BY Green Day" does not contain it — one word in
+   the middle, and the tip fell through to the name check, which only saves
+   the tipper whose Streamlabs name matches their Twitch display name. Most
+   do not. Comparing word sets lets a tip read like a sentence instead. */
+function covers(have, need) {
+  const bag = new Set(have);
+  return need.length > 0 && need.every(w => bag.has(w));
+}
 
 /**
  * Which pending request a tip is for, or null when it cannot be told.
@@ -291,10 +310,21 @@ const MIN_SONG_MATCH = 6;
 export function matchTip(tip, requests) {
   const msg = norm(tip.message);
   if (msg) {
+    const msgWords = words(tip.message);
     const hits = requests.filter((r) => {
       const song = norm(r.song);
       if (song.length < MIN_SONG_MATCH) return false;
-      return msg.includes(song) || (msg.length >= MIN_SONG_MATCH && song.includes(msg));
+      const songWords = words(r.song);
+
+      /* The tip names the song, however it is padded: "play American Idiot
+         by Green Day please" covers "American Idiot — Green Day". */
+      if (covers(msgWords, songWords)) return true;
+
+      /* Or the tip names PART of it — "American Idiot" against a request
+         typed with the band as well, or "Green Day" when only one of their
+         songs is queued. Length-guarded so a bare "day" or a "ty!" cannot
+         reach in, and ambiguity still refuses below. */
+      return msg.length >= MIN_SONG_MATCH && covers(songWords, msgWords);
     });
     /* Exactly one, or it is ambiguous and a human decides. */
     if (hits.length === 1) return { request: hits[0], how: 'message' };
