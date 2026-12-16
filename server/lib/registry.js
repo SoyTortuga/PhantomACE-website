@@ -329,6 +329,12 @@ export const SINGLETONS = {
      here would re-apply every tip in the recent list, bumping songs that
      were already played. */
   streamlabs_cursor:     { table: 'singletons', expiry: 'none' },
+
+  /* The $6 song list for drum requests - the titles PhantomACE can play
+     without rehearsing. Edited from the drum-requests page, public to
+     viewers, and 'none' because it is curated state, not a cache: expiring
+     it would silently re-price every song at the custom rate. */
+  drum_catalogue:        { table: 'singletons', expiry: 'none' },
   hype_train_active:     { table: 'singletons', expiry: 'real' },
   hype_train_site:       { table: 'singletons', expiry: 'real' },
   hype_train_drops:      { table: 'singletons', expiry: 'real' },

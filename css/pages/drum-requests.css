@@ -152,8 +152,13 @@
 /* A tipped row is marked with a FULL border and a chip in its meta line.
    Not a side rail — that accent bar is the one thing this project bans
    outright. */
-.dq-row.is-tipped {
-  border-color: var(--red-dim);
+/* THE TIPPED HIGHLIGHT IS GONE ON PURPOSE. It marked the few paid requests
+   back when asking was free. Every request is bought now, so a red border on
+   every single row signalled nothing and only made the queue loud. What is
+   worth marking is the exception - a row a moderator added by hand, with no
+   tip behind it. */
+.dq-row.is-free .dq-song {
+  color: var(--text-dim);
 }
 
 .dq-pos {
@@ -183,19 +188,6 @@
   font-size: 0.85rem;
   color: var(--text-dim);
   overflow-wrap: anywhere;
-}
-
-/* A FILLED CHIP, not red text on the row background. Red-on-dark at this
-   size measured 3.92:1 — under AA — and this chip is the only thing marking
-   a request somebody paid for, so it is the last label that should be hard
-   to read. #fff is literal because the fill is dark red in BOTH themes. */
-.dq-tip-flag {
-  color: #fff;
-  background: var(--red);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: 0.72rem;
-  padding: 0.1em 0.4em;
 }
 
 .dq-row-acts {
@@ -357,4 +349,116 @@
 
 .dq-sl-warn {
   color: var(--red);
+}
+
+/* ── How to request, and what it costs ──────────────────────────────── */
+
+.dq-steps {
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  color: var(--text-sec);
+  margin: 0.6rem 0 0.9rem;
+  padding-left: 1.3rem;
+  line-height: 1.7;
+}
+
+.dq-steps li { margin-bottom: 0.3rem; }
+
+.dq-tip-link {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.dq-listed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.35rem 1rem;
+}
+
+.dq-listed-song {
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  color: var(--text-pri);
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+/* A viewer's own request: a brighter full border, never a side rail. */
+.dq-row.is-mine {
+  border-color: var(--border-mid);
+}
+
+/* ── Why a tip is waiting ───────────────────────────────────────────── */
+
+.dq-tip-warn {
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--red);
+  padding: 0.1em 0.45em;
+}
+
+.dq-tip-why {
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  margin: 0;
+}
+
+.dq-tip-song { flex: 1 1 14rem; }
+
+/* ── The cheaper list, as mods edit it ──────────────────────────────── */
+
+.dq-cat {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border-mid);
+}
+
+.dq-h3 {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  color: var(--text-pri);
+  margin: 0 0 0.5rem;
+  letter-spacing: 0.02em;
+}
+
+.dq-cat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.6rem;
+}
+
+.dq-cat-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.dq-cat-song {
+  flex: 1 1 auto;
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  color: var(--text-pri);
+}
+
+.dq-mod-add { margin-top: 0.5rem; }
+.dq-mod-song { flex: 1 1 14rem; }
+.dq-mod-by { flex: 0 1 10rem; }
+
+/* A request nobody paid for — added by hand. Text colour, not a rail. */
+.dq-free-flag {
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dim);
 }

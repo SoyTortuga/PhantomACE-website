@@ -22,15 +22,25 @@
 
   <section class="page-hero">
     <h1 class="page-hero-title">Drum Requests</h1>
-    <p class="page-hero-subtitle">Put a song in the queue and watch it come up</p>
+    <p class="page-hero-subtitle">Tip the song you want and it goes in the queue</p>
   </section>
 
   <section class="page-container dq-page">
 
-    <!-- Open/closed, and the form. Both are swapped out by the script. -->
+    <!-- How to request. There is no form here on purpose: the tip IS the
+         request, so this explains the one form there is - Streamlabs'. -->
     <div class="card dq-ask" id="dqAsk">
       <p class="dq-loading">Loading the queue&hellip;</p>
     </div>
+
+    <!-- The cheaper list. Public, and rendered from the same data the
+         pricing is decided by, so it cannot drift from what you are
+         actually charged. -->
+    <section class="dq-section" id="dqListedWrap" hidden>
+      <h2 class="dq-h2" id="dqListedTitle">On the list</h2>
+      <p class="dq-muted" id="dqListedLead"></p>
+      <ul class="dq-listed" id="dqListed"></ul>
+    </section>
 
     <!-- Playing right now. Hidden until something is. -->
     <div class="card dq-now" id="dqNow" hidden></div>
@@ -53,13 +63,36 @@
           <button class="btn-secondary" id="dqClearBtn" type="button">Clear pending</button>
           <button class="btn-secondary" id="dqTipPollBtn" type="button">Check Streamlabs now</button>
         </div>
+
+        <!-- Add a song by hand: a tip that landed oddly, or one PhantomACE
+             just wants to play. -->
+        <div class="dq-mod-row dq-mod-add">
+          <input class="dq-input dq-mod-song" id="dqAddSong" type="text"
+                 maxlength="120" placeholder="Add a song by hand" autocomplete="off">
+          <input class="dq-input dq-mod-by" id="dqAddBy" type="text"
+                 maxlength="80" placeholder="For whom (optional)" autocomplete="off">
+          <button class="btn-secondary" id="dqAddBtn" type="button">Add it</button>
+        </div>
         <p class="dq-mod-note" id="dqSlNote">
-          Tips are read from Streamlabs automatically and matched to a request by
-          the song named in the tip message, or by the tipper's name. A tip that
-          cannot be matched for certain is never guessed at &mdash; it waits under
-          <b>Tips to place</b> for you to say which song it was for. You can still
-          mark any row tipped by hand. No money goes through this site.
+          Requests arrive from Streamlabs tips. A tip is read, priced against the
+          list below, and queued under the song named in its message. Anything
+          that cannot be priced or read &mdash; a tip with no song, the wrong
+          currency, too little for what was asked, or a song already waiting
+          &mdash; is never guessed at: it waits under <b>Tips to place</b> with
+          the reason, for you to place or dismiss. No money goes through this
+          site.
         </p>
+
+        <!-- The $6 list, editable live. -->
+        <div class="dq-cat">
+          <h3 class="dq-h3" id="dqCatTitle">The cheaper list</h3>
+          <div class="dq-mod-row">
+            <input class="dq-input dq-mod-song" id="dqCatSong" type="text"
+                   maxlength="120" placeholder="Add a song to the list" autocomplete="off">
+            <button class="btn-secondary" id="dqCatAddBtn" type="button">Add to list</button>
+          </div>
+          <div class="dq-cat-list" id="dqCatList"></div>
+        </div>
       </div>
     </section>
 

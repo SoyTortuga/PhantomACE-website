@@ -36,10 +36,12 @@
    ══════════════════════════════════════════════ */
 
 import {
-  pollNewTips, markApplied, matchTip, norm, fetchRecentTips,
+  pollNewTips, markApplied, fetchRecentTips,
   isConnected, TOKENS_KEY, CURSOR_KEY, POLL_MS,
 } from '../../functions/api/streamlabs.js';
-import { onRequestGet, onRequestPost, QUEUE_KEY, normalise } from '../../functions/api/drum-requests.js';
+import {
+  onRequestGet, onRequestPost, QUEUE_KEY, CATALOGUE_KEY, normalise,
+} from '../../functions/api/drum-requests.js';
 
 let passed = 0;
 const failures = [];
@@ -104,6 +106,36 @@ const donation = (id, name, message, amount = 10, at = 1700000000) => ({
   amount: String(amount), name, message,
 });
 
+/* An env already connected and past the first-run backlog claim, with the
+   $6 list seeded. checkedAt is set to 1 rather than now so the first poll
+   is not rate-limited away. */
+function seeded({ catalogue = [], prices = {} } = {}) {
+  const env = makeEnv({
+    [TOKENS_KEY]: { accessToken: 'at', refreshToken: 'rt' },
+    [CURSOR_KEY]: { seen: ['seed'], checkedAt: 1 },
+    [CATALOGUE_KEY]: {
+      songs: catalogue.map((song, i) => ({ id: 'cat_' + (i + 1), song, at: 1 })),
+      seq: catalogue.length,
+    },
+  });
+  env.DRUM_PRICE_LISTED = String(prices.listed || 6);
+  env.DRUM_PRICE_CUSTOM = String(prices.custom || 10);
+  return env;
+}
+
+/* Put these tips in front of the next poll, and make sure a poll really
+   happens — the rate limiter would otherwise skip it and the assertion
+   would be measuring a call that never went out. */
+async function tipsAre(env, rows) {
+  globalThis.fetch = async () => ({
+    ok: true, status: 200,
+    async json() { return { data: rows }; },
+    async text() { return ''; },
+  });
+  const c = JSON.parse(env._store.get(CURSOR_KEY));
+  env._store.set(CURSOR_KEY, JSON.stringify({ ...c, checkedAt: 1 }));
+}
+
 const realFetch = globalThis.fetch;
 const queue = (env) => normalise(JSON.parse(env._store.get(QUEUE_KEY) || 'null'));
 
@@ -121,85 +153,6 @@ async function post(env, uid, body, name) {
 async function get(env, uid) {
   const request = new Request('https://phantomace.tv/api/drum-requests', { headers: uid ? cookie(uid) : {} });
   return await (await onRequestGet({ request, env })).json();
-}
-
-/* ══ 1. MATCHING ════════════════════════════════ */
-{
-  const reqs = [
-    { id: 'r1', song: 'Bleed — Meshuggah', by: 'Nyx' },
-    { id: 'r2', song: 'YYZ — Rush', by: 'Corvus' },
-    { id: 'r3', song: 'Tom Sawyer — Rush', by: 'Wren' },
-  ];
-
-  check('punctuation and case fold away', norm('Bleed — Meshuggah!'), 'bleed meshuggah');
-  check('accents fold too', norm('Café Tacvba'), 'cafe tacvba');
-
-  check('a tip naming the song matches it',
-    (matchTip({ message: 'please play bleed meshuggah', name: 'x' }, reqs) || {}).request?.id, 'r1');
-  check('and reports how', matchTip({ message: 'bleed meshuggah', name: 'x' }, reqs).how, 'message');
-  check('a tip whose message IS the song still matches',
-    matchTip({ message: 'YYZ Rush', name: 'x' }, reqs).request.id, 'r2');
-
-  /* The one that must refuse. "Rush" is in two queued songs. */
-  check('an ambiguous message refuses rather than guessing',
-    matchTip({ message: 'rush', name: 'nobody' }, reqs), null);
-
-  check('the tipper name falls back to their request',
-    matchTip({ message: '', name: 'Corvus' }, reqs).request.id, 'r2');
-  check('and reports that too', matchTip({ message: '', name: 'corvus' }, reqs).how, 'name');
-
-  /* Two requests from one person: which did they pay for? Unknowable. */
-  const two = [...reqs, { id: 'r4', song: 'Painkiller', by: 'Corvus' }];
-  check('a name with two requests refuses', matchTip({ message: '', name: 'Corvus' }, two), null);
-
-  /* WORD SETS, NOT SUBSTRINGS. The case that drove this: a filler word in
-     the middle of an otherwise exact tip. Substring matching missed it and
-     fell back to the name check, which only rescues the tipper whose
-     Streamlabs name matches their Twitch one — most do not. Every one of
-     these must match on the MESSAGE, from a tipper nobody recognises. */
-  {
-    const idiot = [{ id: 'g1', song: 'American Idiot — Green Day', by: 'Nyx' }];
-    const wordings = [
-      'American Idiot by Green Day',
-      'play American Idiot by Green Day please',
-      'American Idiot - Green Day',
-      'american idiot!!',
-      'American Idiot',
-      'Green Day',
-      'can you do green day american idiot',
-    ];
-    for (const w of wordings) {
-      const m = matchTip({ message: w, name: 'NobodyKnowsMe' }, idiot);
-      check('a stranger tipping ' + JSON.stringify(w) + ' matches on the message',
-        m && m.how, 'message');
-    }
-  }
-
-  /* And the guards that keep word matching from over-reaching. */
-  {
-    const day = [{ id: 'd1', song: 'Green Day Medley', by: 'Nyx' }];
-    check('a whole-word match does not fire on a longer word',
-      matchTip({ message: 'great stream today', name: 'Stranger' }, day), null);
-    check('thanks is not a song request',
-      matchTip({ message: 'thanks for the stream', name: 'Stranger' }, day), null);
-
-    /* Two Green Day songs queued and a tip naming only the band: still
-       ambiguous, still refused, word sets or not. */
-    const both = [
-      { id: 'b1', song: 'American Idiot — Green Day', by: 'A' },
-      { id: 'b2', song: 'Basket Case — Green Day', by: 'B' },
-    ];
-    check('a band name covering two queued songs refuses',
-      matchTip({ message: 'green day please', name: 'Stranger' }, both), null);
-    check('but naming one of them is unambiguous',
-      matchTip({ message: 'basket case by green day', name: 'Stranger' }, both).request.id, 'b2');
-  }
-
-  check('an unknown tipper with no message matches nothing',
-    matchTip({ message: '', name: 'Stranger' }, reqs), null);
-  /* A short message must not substring-match its way across the queue. */
-  check('a too-short message matches nothing',
-    matchTip({ message: 'ty!', name: 'Stranger' }, reqs), null);
 }
 
 /* ══ 2. A FRESH CONNECTION DOES NOT RETRO-APPLY ═ */
@@ -316,149 +269,129 @@ async function get(env, uid) {
   check('and asking for tips says so', res.reason, 'not-connected');
 }
 
-/* ══ 6. END TO END, THROUGH THE QUEUE ═══════════ */
+/* ══ 6. A TIP BECOMES A REQUEST ══════════ */
 {
-  const env = makeEnv({
-    [TOKENS_KEY]: { accessToken: 'at', refreshToken: 'rt' },
-    [CURSOR_KEY]: { seen: ['0'], checkedAt: 1 },
-  });
-  stubFetch(() => ({ status: 200, body: { data: [] } }));
-
+  const env = seeded({ catalogue: ['American Idiot — Green Day', 'YYZ — Rush'] });
   await post(env, BROADCASTER, { action: 'open' });
-  await post(env, '11', { action: 'request', song: 'Bleed — Meshuggah' }, 'Nyx');
-  await post(env, '12', { action: 'request', song: 'YYZ — Rush' }, 'Corvus');
-  await post(env, '13', { action: 'request', song: 'Painkiller — Judas Priest' }, 'Wren');
 
+  /* A listed song at the listed price. */
+  await tipsAre(env, [donation(100, 'Nyx', 'American Idiot by Green Day', 6)]);
   let st = await get(env, BROADCASTER);
-  check('untipped, the first asked is first', st.requests[0].song, 'Bleed — Meshuggah');
+  check('a listed song at the listed price is queued', st.requests.length, 1);
+  /* The catalogue's spelling wins, so the queue reads consistently however
+     the tipper typed it. */
+  check('under the list\u2019s own spelling', st.requests[0].song, 'American Idiot — Green Day');
+  check('credited to the tip name', st.requests[0].by, 'Nyx');
+  check('and marked tipped', st.requests[0].tipped, true);
+  check('nothing was left for a human', (st.tips || []).length, 0);
 
-  /* The first get() above consumed the poll window, which is the rate
-     limiter working. Wind the clock back so the next look really calls out,
-     rather than quietly asserting against a poll that never happened. */
-  const windBack = () => {
-    const c = JSON.parse(env._store.get(CURSOR_KEY));
-    env._store.set(CURSOR_KEY, JSON.stringify({ ...c, checkedAt: Date.now() - POLL_MS - 1 }));
-  };
-  windBack();
-
-  /* A tip naming the third song. */
-  globalThis.fetch = async () => ({
-    ok: true, status: 200,
-    async json() { return { data: [donation(100, 'SomeoneElse', 'painkiller judas priest please', 20)] }; },
-  });
+  /* An unlisted song needs the custom price. */
+  await tipsAre(env, [donation(101, 'Corvus', 'Caprici di Diablo — Buddy Rich', 10)]);
   st = await get(env, BROADCASTER);
-  check('the tipped song jumps the queue', st.requests[0].song, 'Painkiller — Judas Priest');
-  check('and is flagged', st.requests[0].tipped, true);
-  check('nothing was left unplaced', (st.tips || []).length, 0);
+  check('an unlisted song at the custom price is queued too', st.requests.length, 2);
+  check('spelled as the tipper wrote it',
+    st.requests.some(r => r.song === 'Caprici di Diablo — Buddy Rich'), true);
 
   /* THE LEAK TEST. A viewer must not learn who paid or how much. */
   const viewer = await get(env, '11');
   const body = JSON.stringify(viewer);
-  ok('a viewer is not sent the tip list', viewer.tips === undefined);
+  ok('a viewer is not sent the parked-tip list', viewer.tips === undefined);
   ok('nor the streamlabs status', viewer.streamlabs === undefined);
-  ok('nor the amount', !body.includes('20'));
-  ok('nor the tipper', !body.includes('SomeoneElse'));
-  check('but they do see it is tipped', viewer.requests[0].tipped, true);
+  ok('nor what anybody paid', !body.includes('"amount"'));
+  check('but they do see the prices', viewer.prices.listed, 6);
+  check('and the cheaper list', viewer.catalogue.length, 2);
 
-  /* The same tip on the next poll must not bump anything again — and the
-     clock is wound back so this is a real second poll, not a skipped one. */
-  const before = queue(env).tipSeq;
-  windBack();
+  /* Replayed on the next poll, the same tip must not queue a second copy. */
+  const before = queue(env).requests.length;
+  await tipsAre(env, [donation(100, 'Nyx', 'American Idiot by Green Day', 6)]);
   await get(env, BROADCASTER);
-  check('the same tip does not apply twice', queue(env).tipSeq, before);
-
-  globalThis.fetch = realFetch;
+  check('a replayed tip queues nothing twice', queue(env).requests.length, before);
 }
 
-/* ══ 7. AN UNPLACEABLE TIP WAITS FOR A HUMAN ════ */
+/* ══ 7. WHAT CANNOT BE PRICED IS NOT GUESSED ══ */
 {
-  const env = makeEnv({
-    [TOKENS_KEY]: { accessToken: 'at' },
-    [CURSOR_KEY]: { seen: ['0'], checkedAt: 1 },
-  });
-  globalThis.fetch = async () => ({ ok: true, status: 200, async json() { return { data: [] }; } });
+  /* Each of these is somebody's money, so none may be silently dropped and
+     none may be turned into a request on a guess. They wait, with a reason
+     a moderator can act on. */
+  const cases = [
+    { why: 'underpaid for an unlisted song',
+      tip: donation(200, 'A', 'Caprici di Diablo', 6), reason: 'underpaid', needed: 10 },
+    { why: 'underpaid even for a listed one',
+      tip: donation(201, 'B', 'YYZ — Rush', 3), reason: 'underpaid', needed: 6 },
+    { why: 'no song in the message',
+      tip: donation(202, 'C', '', 20), reason: 'no-song' },
+    { why: 'a currency this cannot price',
+      tip: { ...donation(203, 'D', 'YYZ — Rush', 20), currency: 'EUR' }, reason: 'currency' },
+  ];
 
-  await post(env, BROADCASTER, { action: 'open' });
-  await post(env, '21', { action: 'request', song: 'Tom Sawyer — Rush' }, 'A');
-  await post(env, '22', { action: 'request', song: 'YYZ — Rush' }, 'B');
+  for (const c of cases) {
+    const env = seeded({ catalogue: ['YYZ — Rush'] });
+    await post(env, BROADCASTER, { action: 'open' });
+    await tipsAre(env, [c.tip]);
+    const st = await get(env, BROADCASTER);
+    check(c.why + ': queues nothing', st.requests.length, 0);
+    check(c.why + ': waits for a human', (st.tips[0] || {}).reason, c.reason);
+    if (c.needed) check(c.why + ': says what it needed', st.tips[0].needed, c.needed);
+  }
 
-  /* "rush" is in both: ambiguous by design. */
-  globalThis.fetch = async () => ({
-    ok: true, status: 200,
-    async json() { return { data: [donation(200, 'Ghost', 'something by rush', 15)] }; },
-  });
-  let st = await get(env, BROADCASTER);
-  check('an ambiguous tip bumps nothing', st.requests.filter(r => r.tipped).length, 0);
-  check('and waits to be placed', st.tips.map(t => t.id), ['200']);
-  check('with what the tipper wrote', st.tips[0].message, 'something by rush');
-
-  const target = st.requests.find(r => r.song.startsWith('YYZ')).id;
-  check('a viewer cannot place it', (await post(env, '21', { action: 'assign-tip', tipId: '200', id: target })).status, 403);
-  check('a moderator can', (await post(env, BROADCASTER, { action: 'assign-tip', tipId: '200', id: target })).status, 200);
-
-  st = await get(env, BROADCASTER);
-  check('the placed song is now first', st.requests[0].song, 'YYZ — Rush');
-  check('and the tip is off the list', (st.tips || []).length, 0);
-
-  globalThis.fetch = realFetch;
+  /* A song already waiting. Two people have paid for one performance, and
+     which of them goes without is not a decision code should make. */
+  {
+    const env = seeded({ catalogue: [] });
+    await post(env, BROADCASTER, { action: 'open' });
+    await tipsAre(env, [donation(210, 'First', 'Painkiller', 10)]);
+    await get(env, BROADCASTER);
+    await tipsAre(env, [donation(211, 'Second', 'painkiller!!', 10)]);
+    const st = await get(env, BROADCASTER);
+    check('a second tip for a queued song queues nothing', st.requests.length, 1);
+    check('and waits, naming the clash', (st.tips[0] || {}).reason, 'duplicate');
+    check('with the song it clashed with', st.tips[0].duplicateOf, 'Painkiller');
+  }
 }
+
+/* ══ 8. PLACING ONE BY HAND ══════════════ */
 {
-  /* A tip that was never about the queue. */
-  const env = makeEnv({
-    [TOKENS_KEY]: { accessToken: 'at' },
-    [CURSOR_KEY]: { seen: ['0'], checkedAt: 1 },
-  });
-  globalThis.fetch = async () => ({
-    ok: true, status: 200,
-    async json() { return { data: [donation(300, 'Ghost', 'love the stream', 5)] }; },
-  });
+  const env = seeded({ catalogue: [] });
   await post(env, BROADCASTER, { action: 'open' });
-  await post(env, '31', { action: 'request', song: 'Caprici di Diablo' }, 'A');
+  await tipsAre(env, [donation(300, 'Ghost', 'pls play something by rush idk', 10)]);
 
   let st = await get(env, BROADCASTER);
-  check('a tip about nothing in the queue waits', st.tips.map(t => t.id), ['300']);
-  check('a viewer cannot drop it', (await post(env, '31', { action: 'drop-tip', tipId: '300' })).status, 403);
-  check('a moderator can', (await post(env, BROADCASTER, { action: 'drop-tip', tipId: '300' })).status, 200);
-  st = await get(env, BROADCASTER);
-  check('and it is gone', (st.tips || []).length, 0);
-  check('having bumped nothing', st.requests.filter(r => r.tipped).length, 0);
+  check('a vague tip is queued as written', st.requests.length, 1);
 
-  /* Dropped is still APPLIED, so it cannot come back next poll. */
+  /* A tip with no song at all is the one that needs a human. */
+  await tipsAre(env, [donation(301, 'Quiet', '', 10)]);
+  st = await get(env, BROADCASTER);
+  check('a songless tip waits', st.tips.length, 1);
+
+  check('a viewer cannot place it',
+    (await post(env, '21', { action: 'assign-tip', tipId: '301', song: 'Tom Sawyer' })).status, 403);
+  check('a moderator can, naming the song',
+    (await post(env, BROADCASTER, { action: 'assign-tip', tipId: '301', song: 'Tom Sawyer — Rush' })).status, 200);
+
+  st = await get(env, BROADCASTER);
+  check('it is queued under the name the moderator gave',
+    st.requests.some(r => r.song === 'Tom Sawyer — Rush'), true);
+  check('and off the waiting list', st.tips.length, 0);
+
+  /* Placed onto a song already waiting would charge one performance twice
+     over, which is what parked it to begin with. */
+  await tipsAre(env, [donation(302, 'Dup', '', 10)]);
+  await get(env, BROADCASTER);
+  check('placing it onto a queued song is refused',
+    (await post(env, BROADCASTER, { action: 'assign-tip', tipId: '302', song: 'tom sawyer rush' })).status, 409);
+
+  /* Dismissed is still APPLIED, so it cannot come back next poll. */
+  check('a moderator can dismiss it instead',
+    (await post(env, BROADCASTER, { action: 'drop-tip', tipId: '302' })).status, 200);
   await post(env, BROADCASTER, { action: 'refresh-tips' });
-  check('a dropped tip does not come back', (await get(env, BROADCASTER)).tips.length, 0);
-
-  globalThis.fetch = realFetch;
+  check('a dismissed tip does not come back', (await get(env, BROADCASTER)).tips.length, 0);
 }
 
-/* ══ 8. THE MINIMUM ═════════════════════════════ */
+/* ══ 9. STREAMLABS BEING DOWN ════════════ */
 {
-  const env = makeEnv({
-    [TOKENS_KEY]: { accessToken: 'at' },
-    [CURSOR_KEY]: { seen: ['0'], checkedAt: 1 },
-  });
-  env.STREAMLABS_MIN_TIP = '5';
-  globalThis.fetch = async () => ({
-    ok: true, status: 200,
-    async json() { return { data: [donation(400, 'Cheap', 'caprici di diablo', 1)] }; },
-  });
+  const env = seeded({ catalogue: [] });
   await post(env, BROADCASTER, { action: 'open' });
-  await post(env, '41', { action: 'request', song: 'Caprici di Diablo' }, 'A');
-
-  const st = await get(env, BROADCASTER);
-  check('a tip under the minimum bumps nothing', st.requests.filter(r => r.tipped).length, 0);
-  check('and is not left hanging for a human either', (st.tips || []).length, 0);
-
-  globalThis.fetch = realFetch;
-}
-
-/* ══ 9. STREAMLABS BEING DOWN ═══════════════════ */
-{
-  const env = makeEnv({
-    [TOKENS_KEY]: { accessToken: 'at' },
-    [CURSOR_KEY]: { seen: ['0'], checkedAt: 1 },
-  });
-  await post(env, BROADCASTER, { action: 'open' });
-  await post(env, '51', { action: 'request', song: 'Still Here' }, 'A');
+  await post(env, BROADCASTER, { action: 'request', song: 'Still Here' });
 
   globalThis.fetch = async () => { throw new Error('ECONNREFUSED'); };
   const st = await get(env, BROADCASTER);

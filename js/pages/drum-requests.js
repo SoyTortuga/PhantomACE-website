@@ -56,12 +56,15 @@
      viewer is part-way through typing, along with their cursor position — the
      page would be unusable for the one thing it exists for. So the box is
      only rebuilt when the thing it is showing actually changes. */
-  function askMode() {
-    if (!state.open) return 'closed';
-    if (!state.canRequest) return 'login';
-    if (state.counts.pending >= state.counts.max) return 'full';
-    if (state.mine.length >= state.counts.perUser) return 'cap:' + state.mine.length;
-    return 'form';
+  /* ── How to request ───────────────────────────────────
+     THERE IS NO FORM HERE, deliberately. A request is paid for, and the
+     payment form belongs to Streamlabs — so this panel's whole job is to
+     say what to write in the tip message and what it costs. A second form
+     on this page would only be a way to get the two out of step. */
+
+  function money(n) {
+    var cur = state.currency === 'USD' ? '$' : '';
+    return cur ? cur + n : state.currency + ' ' + n;
   }
 
   var askShowing = null;
@@ -70,97 +73,76 @@
     var host = $('dqAsk');
     if (!host) return;
 
-    var mode = askMode();
-    if (mode === askShowing) return;   /* nothing to change; leave the typing alone */
-    askShowing = mode;
+    var p = state.prices || {};
+    /* Re-rendered only when something it shows actually changed. Nothing
+       here is typed into, but the panel is rebuilt on every poll
+       otherwise, and rebuilding a block of text four times a minute is
+       work for nothing. */
+    var sig = [state.open, p.listed, p.custom, state.currency,
+      (state.catalogue || []).length].join('|');
+    if (sig === askShowing) return;
+    askShowing = sig;
 
     clear(host);
 
     if (!state.open) {
-      host.appendChild(el('h2', 'dq-h2', 'The queue is closed'));
-      host.appendChild(el('p', 'dq-muted',
-        'Requests open when a drum stream starts. Nothing is lost in the meantime — the list below is what was played last time.'));
+      host.appendChild(el('p', 'dq-closed',
+        'Requests are closed right now. Nothing is being taken from tips until they open again.'));
       return;
     }
 
-    if (!state.canRequest) {
-      host.appendChild(el('h2', 'dq-h2', 'Log in to put a song in'));
-      host.appendChild(el('p', 'dq-muted',
-        'The queue needs a Twitch account so you can be told when your song is up. Reading it needs nothing.'));
-      var login = el('a', 'btn-primary dq-login', 'Log in with Twitch');
-      login.href = '/api/auth/twitch';
-      host.appendChild(login);
-      return;
-    }
+    host.appendChild(el('h2', 'dq-h2', 'How to request a song'));
 
-    var full = state.counts.pending >= state.counts.max;
-    var mine = state.mine.length;
-    var atOwnCap = mine >= state.counts.perUser;
+    var steps = el('ol', 'dq-steps');
+    steps.appendChild(el('li', null,
+      'Tip on Streamlabs, and put the song in the tip message — ' +
+      'just the title, or the title and the band.'));
+    steps.appendChild(el('li', null,
+      money(p.listed) + ' for a song on the list below, which PhantomACE can already play. ' +
+      money(p.custom) + ' for anything else, because it has to be learned first.'));
+    steps.appendChild(el('li', null,
+      'It shows up here within a few seconds, under the name you tipped with.'));
+    host.appendChild(steps);
 
-    host.appendChild(el('h2', 'dq-h2', 'Ask for a song'));
+    var tipLink = el('a', 'btn-primary dq-tip-link', 'Tip and request');
+    tipLink.href = 'https://streamlabs.com/phantomace/tip';
+    tipLink.target = '_blank';
+    tipLink.rel = 'noopener';
+    host.appendChild(tipLink);
 
-    if (full) {
-      host.appendChild(el('p', 'dq-muted', 'The queue is full right now. Try again once a few have been played.'));
-      return;
-    }
-    if (atOwnCap) {
-      host.appendChild(el('p', 'dq-muted',
-        'You have ' + mine + ' in the queue already — the most anyone can have waiting at once. Cancel one below to swap it out.'));
-      return;
-    }
-
-    var form = el('form', 'dq-form');
-
-    var songWrap = el('label', 'dq-field');
-    songWrap.appendChild(el('span', 'dq-label', 'Song'));
-    var song = el('input', 'dq-input');
-    song.type = 'text';
-    song.id = 'dqSong';
-    song.maxLength = 120;
-    song.placeholder = 'Song — Artist';
-    song.required = true;
-    songWrap.appendChild(song);
-    form.appendChild(songWrap);
-
-    var noteWrap = el('label', 'dq-field');
-    noteWrap.appendChild(el('span', 'dq-label', 'Anything to add (optional)'));
-    var note = el('input', 'dq-input');
-    note.type = 'text';
-    note.id = 'dqNote';
-    note.maxLength = 160;
-    note.placeholder = 'A bit you want to hear, who it is for, …';
-    noteWrap.appendChild(note);
-    form.appendChild(noteWrap);
-
-    var submit = el('button', 'btn-primary dq-submit', 'Put it in the queue');
-    submit.type = 'submit';
-    form.appendChild(submit);
-
-    var msg = el('p', 'dq-msg');
-    msg.id = 'dqMsg';
-    form.appendChild(msg);
-
-    form.addEventListener('submit', async function (e) {
-      e.preventDefault();
-      if (busy) return;
-      var value = song.value.trim();
-      if (value.length < 2) { msg.textContent = 'Give the song a name.'; return; }
-
-      busy = true;
-      submit.disabled = true;
-      msg.textContent = 'Sending…';
-
-      var res = await api({ action: 'request', song: value, note: note.value.trim() });
-      busy = false;
-      submit.disabled = false;
-
-      if (!res.ok) { msg.textContent = res.data.error || 'That did not go through.'; return; }
-      await refresh();
-    });
-
-    host.appendChild(form);
     host.appendChild(el('p', 'dq-muted dq-fine',
-      'Up to ' + state.counts.perUser + ' at a time. Tipping on Streamlabs moves a request up the list — say which song in the tip message.'));
+      'Tips are read from Streamlabs; nothing is paid to this site. A tip with no song in ' +
+      'the message, in another currency, or below the price is held for PhantomACE to sort ' +
+      'out by hand rather than queued — so write the song, and nothing is lost either way.'));
+  }
+
+  /* ── The cheaper list ────────────────────────────────── */
+
+  var listedShowing = null;
+
+  function renderListed() {
+    var wrap = $('dqListedWrap');
+    var host = $('dqListed');
+    if (!wrap || !host) return;
+
+    var songs = state.catalogue || [];
+    wrap.hidden = !songs.length;
+    if (wrap.hidden) { clear(host); listedShowing = null; return; }
+
+    var sig = songs.map(function (x) { return x.id; }).join(',') + '|' + (state.prices || {}).listed;
+    if (sig === listedShowing) return;
+    listedShowing = sig;
+
+    var title = $('dqListedTitle');
+    if (title) title.textContent = money((state.prices || {}).listed) + ' songs';
+    var lead = $('dqListedLead');
+    if (lead) {
+      lead.textContent = 'Already in PhantomACE\u2019s hands — name one of these in your tip and it is ' +
+        money((state.prices || {}).listed) + ' instead of ' + money((state.prices || {}).custom) + '.';
+    }
+
+    clear(host);
+    songs.forEach(function (x) { host.appendChild(el('li', 'dq-listed-song', x.song)); });
   }
 
   /* ── Now playing ─────────────────────────────────────────────────── */
@@ -182,16 +164,20 @@
   /* ── The queue ───────────────────────────────────────────────────── */
 
   function row(r) {
-    var node = el('div', 'dq-row' + (r.tipped ? ' is-tipped' : ''));
+    /* is-free, not is-tipped: a paid request is the normal case now, so the
+       row worth marking is one added by hand with nothing behind it. */
+    var node = el('div', 'dq-row' + (r.tipped ? '' : ' is-free'));
 
     node.appendChild(el('span', 'dq-pos', String(r.position)));
 
     var mid = el('div', 'dq-row-main');
     mid.appendChild(el('span', 'dq-song', r.song));
     var meta = el('span', 'dq-meta', r.by);
-    if (r.tipped) {
+    /* No 'tipped' chip: it would be on every row. The chip is kept for the
+       opposite case, which a moderator needs to see. */
+    if (!r.tipped) {
       meta.appendChild(document.createTextNode(' · '));
-      meta.appendChild(el('span', 'dq-tip-flag', 'tipped'));
+      meta.appendChild(el('span', 'dq-free-flag', 'no tip'));
     }
     mid.appendChild(meta);
     if (r.note) mid.appendChild(el('span', 'dq-note', r.note));
@@ -199,12 +185,11 @@
 
     var acts = el('div', 'dq-row-acts');
 
-    if (state.mine.indexOf(r.id) >= 0) {
-      var cancel = el('button', 'dq-mini', 'Cancel');
-      cancel.type = 'button';
-      cancel.addEventListener('click', function () { act({ action: 'cancel', id: r.id }); });
-      acts.appendChild(cancel);
-    }
+    /* NO CANCEL BUTTON. A request was paid for, so taking it back is a
+       refund conversation on Streamlabs, not a click here — and a viewer
+       who cancelled would be throwing their own money away. Their own
+       request is marked instead, so they can see it in the list. */
+    if (state.mine.indexOf(r.id) >= 0) node.classList.add('is-mine');
 
     if (state.canModerate) {
       var play = el('button', 'dq-mini', 'Play');
@@ -268,47 +253,65 @@
      Shown to moderators only; the server does not send `tips` at all to
      anyone else, so there is nothing here to render for a viewer. */
 
+  /* Why a tip could not be turned into a request on its own. Said plainly,
+     because the moderator is deciding what to do about somebody's money. */
+  function tipReason(t) {
+    if (t.reason === 'no-song') return 'No song in the message.';
+    if (t.reason === 'currency') return 'Tipped in ' + (t.currency || '?') + ', which cannot be priced against ' + state.currency + '.';
+    if (t.reason === 'duplicate') return 'Already in the queue as \u201c' + (t.duplicateOf || '') + '\u201d.';
+    if (t.reason === 'underpaid') {
+      return 'Needs ' + money(t.needed) + (t.listed ? ' (on the list)' : ' (not on the list)') + '.';
+    }
+    if (t.reason === 'queue-full') return 'The queue was full when it arrived.';
+    return '';
+  }
+
   function tipRow(t) {
     var node = el('div', 'dq-tip-row');
 
     var head = el('div', 'dq-tip-head');
-    var amount = (t.currency ? t.currency + ' ' : '') + t.amount;
-    head.appendChild(el('span', 'dq-tip-amount', amount));
+    head.appendChild(el('span', 'dq-tip-amount', (t.currency ? t.currency + ' ' : '') + t.amount));
     head.appendChild(el('span', 'dq-tip-from', t.name || 'Anonymous'));
+    if (t.reason === 'underpaid') head.appendChild(el('span', 'dq-tip-warn', 'underpaid'));
     node.appendChild(head);
 
     if (t.message) node.appendChild(el('p', 'dq-tip-msg', t.message));
 
-    /* Pick the song it was for. A select rather than free text: the point
-       is to attach it to a request that exists, not to type one in. */
-    var row = el('div', 'dq-tip-acts');
-    var pick = el('select', 'dq-tip-pick');
-    var blank = el('option', null, 'Which song?');
-    blank.value = '';
-    pick.appendChild(blank);
-    state.requests.forEach(function (r) {
-      var o = el('option', null, r.position + '. ' + r.song);
-      o.value = r.id;
-      pick.appendChild(o);
-    });
-    row.appendChild(pick);
+    var why = tipReason(t);
+    if (why) node.appendChild(el('p', 'dq-tip-why', why));
 
-    var place = el('button', 'dq-mini', 'Place it');
+    /* A TEXT FIELD, not a list to pick from. The tip IS the request now, so
+       placing it means naming the song it is for — pre-filled with what the
+       tipper wrote, which is usually right and sometimes needs a trim. */
+    var acts = el('div', 'dq-tip-acts');
+    var song = document.createElement('input');
+    song.type = 'text';
+    song.className = 'dq-input dq-tip-song';
+    song.maxLength = 120;
+    song.placeholder = 'Song to queue it as';
+    song.value = t.message || '';
+    song.autocomplete = 'off';
+    acts.appendChild(song);
+
+    var place = el('button', 'dq-mini', t.reason === 'underpaid' ? 'Place anyway' : 'Place it');
     place.type = 'button';
     place.addEventListener('click', function () {
-      if (!pick.value) return;
-      act({ action: 'assign-tip', tipId: t.id, id: pick.value });
+      var value = song.value.trim();
+      if (value.length < 2) { song.focus(); return; }
+      act({ action: 'assign-tip', tipId: t.id, song: value });
     });
-    row.appendChild(place);
+    acts.appendChild(place);
 
     var drop = el('button', 'dq-mini', 'Not a request');
     drop.type = 'button';
     drop.addEventListener('click', function () { act({ action: 'drop-tip', tipId: t.id }); });
-    row.appendChild(drop);
+    acts.appendChild(drop);
 
-    node.appendChild(row);
+    node.appendChild(acts);
     return node;
   }
+
+  var tipsShowing = null;
 
   function renderTips() {
     var wrap = $('dqTipsWrap');
@@ -318,13 +321,20 @@
 
     var tips = state.tips || [];
     wrap.hidden = !state.canModerate || !tips.length;
-    if (wrap.hidden) { clear(host); return; }
+    if (wrap.hidden) { clear(host); tipsShowing = null; return; }
 
     if (lead) {
       lead.textContent = tips.length === 1
         ? 'One tip came in that could not be matched to a request on its own.'
         : tips.length + ' tips came in that could not be matched on their own.';
     }
+
+    /* Rebuilt only when the SET of parked tips changes. A moderator
+       correcting a title should not have it wiped by the next poll - the
+       same reason the ask panel guards itself. */
+    var sig = tips.map(function (t) { return t.id; }).join(',');
+    if (sig === tipsShowing) return;
+    tipsShowing = sig;
 
     clear(host);
     tips.forEach(function (t) { host.appendChild(tipRow(t)); });
@@ -373,7 +383,69 @@
     if (p) p.disabled = !state.requests.length;
   }
 
+  /* ── Editing the cheaper list ──────────────────────────── */
+
+  var catShowing = null;
+
+  function renderCatalogue() {
+    var host = $('dqCatList');
+    if (!host || !state.canModerate) return;
+
+    var songs = state.catalogue || [];
+    var sig = songs.map(function (x) { return x.id; }).join(',');
+    if (sig === catShowing) return;
+    catShowing = sig;
+
+    var title = $('dqCatTitle');
+    if (title) title.textContent = 'The ' + money((state.prices || {}).listed) + ' list';
+
+    clear(host);
+    if (!songs.length) {
+      host.appendChild(el('p', 'dq-muted',
+        'Nothing on the list — every request costs ' + money((state.prices || {}).custom) + ' until you add one.'));
+      return;
+    }
+    songs.forEach(function (x) {
+      var r = el('div', 'dq-cat-row');
+      r.appendChild(el('span', 'dq-cat-song', x.song));
+      var rm = el('button', 'dq-mini', 'Remove');
+      rm.type = 'button';
+      rm.addEventListener('click', function () { act({ action: 'catalogue-remove', id: x.id }); });
+      r.appendChild(rm);
+      host.appendChild(r);
+    });
+  }
+
+  /* A button that reads a text field, clears it on success, and leaves it
+     alone on failure so nothing typed is lost to an error. */
+  function wireAdd(btnId, inputId, build, alsoClear) {
+    var btn = $(btnId);
+    var input = $(inputId);
+    if (!btn || !input) return;
+    var go = async function () {
+      var value = input.value.trim();
+      if (value.length < 2) { input.focus(); return; }
+      var before = value;
+      await act(build(value));
+      if (input.value.trim() === before) input.value = '';
+      if (alsoClear) { var other = $(alsoClear); if (other) other.value = ''; }
+    };
+    btn.addEventListener('click', go);
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); go(); }
+    });
+  }
+
   function wireMod() {
+    wireAdd('dqCatAddBtn', 'dqCatSong', function (song) {
+      return { action: 'catalogue-add', song: song };
+    });
+    wireAdd('dqAddBtn', 'dqAddSong', function (song) {
+      var by = $('dqAddBy');
+      return { action: 'request', song: song, by: by ? by.value.trim() : '', tipped: false };
+    }, 'dqAddBy');
+
+
     var map = {
       dqPlayBtn:  function () { return { action: 'play' }; },
       dqDoneBtn:  function () { return { action: 'done' }; },
@@ -421,7 +493,9 @@
         renderAsk();
         renderNow();
         renderList();
+        renderListed();
         renderTips();
+        renderCatalogue();
         renderHistory();
         renderMod();
         renderStreamlabs();

@@ -47,20 +47,55 @@
    ══════════════════════════════════════════════ */
 
 import { isModerator, isBroadcaster } from './admin/moderators.js';
-import { pollNewTips, markApplied, matchTip, isConnected } from './streamlabs.js';
+import { pollNewTips, markApplied, isConnected, norm } from './streamlabs.js';
 
 export const QUEUE_KEY = 'drum_queue';
 
 /* The caps. MAX_PENDING is the whole queue; past it the queue answers "full"
-   rather than silently dropping, so the viewer knows. MAX_PER_USER is how
-   many a single person may have waiting at once. */
+   rather than silently dropping, so the tip is parked instead of lost.
+
+   THERE IS NO PER-PERSON CAP ANY MORE. One existed when asking was free and
+   the worry was somebody filling the queue for nothing. Every request is now
+   paid for, so somebody who buys four songs gets four. */
 export const MAX_PENDING = 60;
-export const MAX_PER_USER = 2;
 export const MAX_HISTORY = 40;
 /* Tips that arrived but could not be matched to a request with certainty.
    They sit here for a moderator to assign, and are capped for the same
    reason everything else is: this row is written on a timer. */
 export const MAX_LOOSE_TIPS = 20;
+
+/* ── WHAT A SONG COSTS ────────────────────────────────────────────────
+   Two tiers. A curated list PhantomACE keeps — songs he can pick up without
+   rehearsing — costs less; anything else costs more, because learning it is
+   the work being paid for.
+
+   The list is EDITED FROM THE PAGE, not from a file, so it can change mid
+   stream without a deploy. It is public: a viewer has to see what is on it
+   before deciding what to tip.
+
+   The amounts are read from the environment so the prices can move without
+   a code change, but they have real defaults — a missing variable must not
+   silently make every request free. */
+export const CATALOGUE_KEY = 'drum_catalogue';
+export const MAX_CATALOGUE = 120;
+
+export function prices(env) {
+  const listed = Number(env && env.DRUM_PRICE_LISTED);
+  const custom = Number(env && env.DRUM_PRICE_CUSTOM);
+  return {
+    listed: Number.isFinite(listed) && listed > 0 ? listed : 6,
+    custom: Number.isFinite(custom) && custom > 0 ? custom : 10,
+  };
+}
+
+/* THE CURRENCY IS NOT CONVERTED, and must not be guessed at. A 6 in one
+   currency is not a 6 in another, and this has no exchange rate and no
+   business inventing one. A tip in anything other than the configured
+   currency is parked for a moderator to judge rather than measured against
+   a price it cannot be compared to. */
+export function expectedCurrency(env) {
+  return String((env && env.DRUM_CURRENCY) || 'USD').toUpperCase();
+}
 
 /* Field limits. Long enough for "Bleed - Meshuggah" and a sentence of
    context, short enough that the key cannot be inflated by one request. */
@@ -154,6 +189,97 @@ function publicRow(r, position) {
   };
 }
 
+/* ── THE $6 LIST ────────────────────────────────────────── */
+
+export function emptyCatalogue() {
+  return { songs: [], seq: 0 };
+}
+
+export function normaliseCatalogue(c) {
+  if (!c || typeof c !== 'object') return emptyCatalogue();
+  return {
+    songs: Array.isArray(c.songs) ? c.songs.filter(x => x && x.id && x.song) : [],
+    seq: Number(c.seq) || 0,
+  };
+}
+
+async function readCatalogue(env) {
+  return normaliseCatalogue(await env.MARKETPLACE.get(CATALOGUE_KEY, 'json'));
+}
+
+/* Two titles are the same song when their words are. Comparing the raw
+   strings would treat "American Idiot — Green Day" and "american idiot by
+   green day" as different, which is how one performance ends up charged
+   twice and queued twice. */
+export function sameSong(a, b) {
+  const wa = songWords(a);
+  const wb = songWords(b);
+  if (!wa.length || wa.length !== wb.length) return false;
+  return wa.every((w, i) => w === wb[i]);
+}
+
+function songWords(s) {
+  return norm(s).split(' ').filter(Boolean);
+}
+
+/* The catalogue entry a tip is asking for, or null for a custom request.
+
+   Deliberately GENEROUS, unlike the queue matcher: here a near miss costs
+   the tipper money rather than bumping a stranger's song. Someone who tips
+   the listed price and writes the title a little loosely — the band's name
+   on, a "please" trailing — should be charged the listed price, not parked
+   as underpaid for a custom song. So a tip matches a listed song when it
+   contains all of that song's words, or the song contains all of the tip's.
+
+   When two listed songs both fit, the longest title wins: it is the more
+   specific of the two, and both are the same price anyway, so there is no
+   money riding on the choice. */
+export function catalogueMatch(catalogue, text) {
+  const want = songWords(text);
+  if (!want.length) return null;
+  const bag = new Set(want);
+
+  const fits = catalogue.songs.filter((entry) => {
+    const have = songWords(entry.song);
+    if (!have.length) return false;
+    const haveBag = new Set(have);
+    return have.every(w => bag.has(w)) || want.every(w => haveBag.has(w));
+  });
+  if (!fits.length) return null;
+
+  return fits.sort((a, b) => songWords(b.song).length - songWords(a.song).length)[0];
+}
+
+/* ── WHO TIPPED ───────────────────────────────────────── */
+
+/* A Streamlabs tip name is free text, so it is a hint and never a claim.
+   This links a request to an account ONLY when the typed name is a login
+   the site already knows, resolved through loginidx_ and then verified
+   against the profile it points at — the same way gift.js and profile.js do
+   it, so a login that has since moved to another account resolves to
+   nobody rather than to the wrong person.
+
+   NOTHING IS INFERRED FROM A NEAR MISS. A request that does not resolve
+   simply carries the name that was typed, which is all the queue needs. The
+   link exists so a request can count toward Sigils or the pass later; a
+   wrong link would credit a stranger. */
+async function resolveTipper(env, name) {
+  const l = String(name || '').trim().toLowerCase();
+  if (!/^[a-z0-9_]{1,30}$/.test(l)) return null;
+  try {
+    const mapped = await env.MARKETPLACE.get(`loginidx_${l}`);
+    if (!mapped) return null;
+    const userId = String(mapped).trim();
+    const profile = await env.MARKETPLACE.get(`profile_${userId}`, 'json');
+    if (!profile) return null;
+    if (String(profile.login || '').toLowerCase() !== l) return null;   // stale pointer
+    return { userId, displayName: profile.displayName || profile.login };
+  } catch {
+    /* A lookup failure must not stop a paid request from being queued. */
+    return null;
+  }
+}
+
 /* ── APPLYING STREAMLABS TIPS ─────────────────────────────────────────
    Polled lazily, off the queue's own GET, rather than from a background
    worker. The page polls every few seconds while anyone has it open, which
@@ -177,18 +303,29 @@ async function applyTips(env, { force = false } = {}) {
     poll = await pollNewTips(env, { force });
   } catch {
     /* Streamlabs being down must never take the queue page down with it. */
-    return { applied: 0, loose: 0, error: 'unreachable' };
+    return { created: 0, parked: 0, error: 'unreachable' };
   }
-  if (!poll.ok) return { applied: 0, loose: 0, error: poll.reason || null };
-  if (!poll.tips.length) return { applied: 0, loose: 0, error: null };
+  if (!poll.ok) return { created: 0, parked: 0, error: poll.reason || null };
+  if (!poll.tips.length) return { created: 0, parked: 0, error: null };
 
-  /* Oldest first, so two tips for the same queue land in the order they
-     were paid rather than the newest-first order Streamlabs returns. */
+  /* Oldest first, so tips land in the order they were paid rather than the
+     newest-first order Streamlabs returns. */
   const incoming = poll.tips.slice().sort((a, b) => (a.at || 0) - (b.at || 0));
-  const minimum = Number(env.STREAMLABS_MIN_TIP) || 0;
+  const price = prices(env);
+  const currency = expectedCurrency(env);
+  const catalogue = await readCatalogue(env);
 
-  let applied = 0;
-  let loose = 0;
+  /* Resolved BEFORE the mutate, because a lookup inside an advisory-locked
+     read-modify-write holds the lock across network-ish waits. Only names
+     that could plausibly be a Twitch login are looked up at all. */
+  const linked = new Map();
+  for (const tip of incoming) {
+    if (linked.has(tip.name)) continue;
+    linked.set(tip.name, await resolveTipper(env, tip.name));
+  }
+
+  let created = 0;
+  let parked = 0;
   const handled = [];
 
   await env.MARKETPLACE.mutate(QUEUE_KEY, (raw) => {
@@ -198,32 +335,61 @@ async function applyTips(env, { force = false } = {}) {
     for (const tip of incoming) {
       handled.push(tip.id);
 
-      /* Under the threshold still counts as dealt with — it is recorded so
-         it cannot come back, but it buys nothing. */
-      if (tip.amount < minimum) continue;
+      const park = (reason, extra) => {
+        q.tips = [{
+          id: tip.id, name: tip.name, message: tip.message,
+          amount: tip.amount, currency: tip.currency, at: tip.at,
+          reason, ...extra,
+        }, ...q.tips.filter(t => t.id !== tip.id)].slice(0, MAX_LOOSE_TIPS);
+        parked++;
+        changed = true;
+      };
 
-      const hit = matchTip(tip, q.requests);
-      if (hit) {
-        const row = q.requests.find(r => r.id === hit.request.id);
-        if (row && !row.tipped) {
-          row.tipped = true;
-          q.tipSeq = (q.tipSeq || 0) + 1;
-          row.tipSeq = q.tipSeq;
-          /* Amount and currency are kept for moderators only - publicRow
-             never ships them. See the note there. */
-          row.tip = { amount: tip.amount, currency: tip.currency, by: tip.name, how: hit.how };
-          applied++;
-          changed = true;
-        }
+      /* The song is whatever they wrote. No message, no song — and no
+         guessing from the amount either. */
+      const song = clean(tip.message, MAX_SONG);
+      if (!song) { park('no-song'); continue; }
+
+      /* A currency this cannot price is a currency it must not price. */
+      if (String(tip.currency || '').toUpperCase() !== currency) {
+        park('currency', { needed: null });
         continue;
       }
 
-      /* Unmatched: park it, newest first, capped. */
-      q.tips = [{
-        id: tip.id, name: tip.name, message: tip.message,
-        amount: tip.amount, currency: tip.currency, at: tip.at,
-      }, ...q.tips.filter(t => t.id !== tip.id)].slice(0, MAX_LOOSE_TIPS);
-      loose++;
+      /* Already waiting? Two people have now paid for one performance, and
+         which of them goes without is not a decision code should make. */
+      const dup = q.requests.find(r => sameSong(r.song, song));
+      if (dup) { park('duplicate', { duplicateOf: dup.song }); continue; }
+
+      /* On the list or not decides the price. */
+      const listed = catalogueMatch(catalogue, song);
+      const needed = listed ? price.listed : price.custom;
+      if (tip.amount < needed) { park('underpaid', { needed, listed: !!listed }); continue; }
+
+      if (q.requests.length >= MAX_PENDING) { park('queue-full', { needed }); continue; }
+
+      /* Paid, priced and unique: it is a request. */
+      const who = linked.get(tip.name);
+      q.seq = (q.seq || 0) + 1;
+      q.tipSeq = (q.tipSeq || 0) + 1;
+      q.requests.push({
+        id: 'dq_' + tip.id,
+        /* The catalogue's spelling wins when it matched, so the queue reads
+           consistently however the tipper typed it. */
+        song: listed ? listed.song : song,
+        note: '',
+        by: who ? who.displayName : tip.name,
+        /* Null unless the tip name resolved to a real account. Nothing is
+           inferred from a near-miss: an unlinked request simply shows the
+           name that was typed. */
+        userId: who ? who.userId : null,
+        at: tip.at || Date.now(),
+        seq: q.seq,
+        tipped: true,
+        tipSeq: q.tipSeq,
+        tip: { amount: tip.amount, currency: tip.currency, by: tip.name, listed: !!listed },
+      });
+      created++;
       changed = true;
     }
 
@@ -233,7 +399,7 @@ async function applyTips(env, { force = false } = {}) {
   /* Second, deliberately. See the note above. */
   await markApplied(env, handled);
 
-  return { applied, loose, error: null };
+  return { created, parked, error: null };
 }
 
 async function readQueue(env) {
@@ -255,6 +421,7 @@ export async function onRequestGet(context) {
   const tipState = await applyTips(env);
 
   const q = await readQueue(env);
+  const catalogue = await readCatalogue(env);
 
   const list = ordered(q.requests);
   const rows = list.map((r, i) => publicRow(r, i + 1));
@@ -268,20 +435,27 @@ export async function onRequestGet(context) {
     nowPlaying: q.nowPlaying ? publicRow(q.nowPlaying, 0) : null,
     requests: rows,
     history: q.history.slice(0, MAX_HISTORY).map(r => publicRow(r, 0)),
+    /* Which of these are theirs, so a viewer can see their own request in
+       the list. Only ever set for a tip whose name resolved to their
+       account — there is nothing to cancel and nothing to act on. */
     mine,
-    counts: { pending: rows.length, max: MAX_PENDING, perUser: MAX_PER_USER },
-    canRequest: !!uid && !String(uid).startsWith('guest_'),
+    counts: { pending: rows.length, max: MAX_PENDING },
+    /* PUBLIC, AND IT HAS TO BE. Nobody can decide what to tip without
+       seeing the prices and which songs are on the cheaper list. */
+    prices: prices(env),
+    currency: expectedCurrency(env),
+    catalogue: catalogue.songs.map(x => ({ id: x.id, song: x.song })),
     canModerate: mod,
-    /* MODERATORS ONLY, all of it. An unmatched tip carries the tipper's
-       name, their note and what they paid; none of that is the queue's
-       business to broadcast. An ordinary viewer gets no `tips` key at all,
-       not an empty one, so there is nothing to read either way. */
+    /* MODERATORS ONLY, all of it. A parked tip carries the tipper's name,
+       their note and what they paid; none of that is the queue's business
+       to broadcast. An ordinary viewer gets no `tips` key at all, not an
+       empty one, so there is nothing to read either way. */
     ...(mod ? {
       tips: q.tips.slice(0, MAX_LOOSE_TIPS),
       streamlabs: {
         connected: await isConnected(env),
         error: tipState.error,
-        lastApplied: tipState.applied,
+        lastCreated: tipState.created,
       },
     } : {}),
   });
@@ -305,13 +479,17 @@ export async function onRequestPost(context) {
   const action = String(body.action || '');
 
   const mod = isBroadcaster(env, session) || await isModerator(env, session);
-  const MOD_ACTIONS = new Set(['open', 'close', 'play', 'done', 'skip', 'remove', 'tip', 'untip', 'clear',
-    'assign-tip', 'drop-tip', 'refresh-tips']);
+  /* 'request' IS A MODERATOR ACTION NOW. A request is something somebody
+     paid for, so it arrives from a Streamlabs tip, not from a form a viewer
+     fills in. What remains is the broadcaster adding a song by hand - from a
+     tip that landed oddly, or because he simply wants to play one. */
+  const MOD_ACTIONS = new Set(['request', 'open', 'close', 'play', 'done', 'skip', 'remove',
+    'tip', 'untip', 'clear', 'assign-tip', 'drop-tip', 'refresh-tips',
+    'catalogue-add', 'catalogue-remove']);
   if (MOD_ACTIONS.has(action) && !mod) return json({ error: 'Moderators only.' }, 403);
 
   switch (action) {
     case 'request':  return addRequest(env, session, body);
-    case 'cancel':   return cancelOwn(env, session, body);
     case 'open':     return setOpen(env, true);
     case 'close':    return setOpen(env, false);
     case 'play':     return playNext(env, body);
@@ -324,6 +502,8 @@ export async function onRequestPost(context) {
     case 'assign-tip':   return assignTip(env, body);
     case 'drop-tip':     return dropTip(env, body);
     case 'refresh-tips': return refreshTips(env);
+    case 'catalogue-add':    return catalogueAdd(env, body);
+    case 'catalogue-remove': return catalogueRemove(env, body);
     default:         return json({ error: 'Unknown action.' }, 400);
   }
 }
@@ -344,16 +524,11 @@ async function addRequest(env, session, body) {
     if (!q.open) { outcome = { error: 'The request queue is closed right now.', status: 409 }; return undefined; }
     if (q.requests.length >= MAX_PENDING) { outcome = { error: 'The queue is full. Try again once a few have been played.', status: 409 }; return undefined; }
 
-    const own = q.requests.filter(r => r.userId === session.user_id).length;
-    if (own >= MAX_PER_USER) {
-      outcome = { error: `You already have ${own} in the queue. Wait for one to be played.`, status: 409 };
-      return undefined;
-    }
-
     /* A duplicate of a song already waiting is refused rather than queued
-       twice — on a stream that is nearly always a double-submit, and a
-       second copy pushes somebody else down for nothing. */
-    const dupe = q.requests.some(r => r.song.toLowerCase() === song.toLowerCase());
+       twice — that is nearly always a double-submit, and a second copy
+       pushes somebody else down for nothing. Compared by WORDS, so the same
+       song typed two ways is still the same song. */
+    const dupe = q.requests.some(r => sameSong(r.song, song));
     if (dupe) { outcome = { error: 'That song is already in the queue.', status: 409 }; return undefined; }
 
     const seq = (q.seq || 0) + 1;
@@ -362,9 +537,14 @@ async function addRequest(env, session, body) {
       seq,
       song,
       note,
-      by: session.display_name || 'Someone',
-      userId: session.user_id,
-      tipped: false,
+      /* Whoever the moderator says it is for, falling back to their own
+         name. A hand-added row carries no tip record, because no tip was
+         read for it — `tipped` says whether it jumps the queue, and the
+         moderator decides that. */
+      by: clean(body.by, 80) || session.display_name || 'Someone',
+      userId: null,
+      tipped: !!body.tipped,
+      tipSeq: body.tipped ? (q.tipSeq = (q.tipSeq || 0) + 1) : undefined,
       at: Date.now(),
     };
     q.seq = seq;
@@ -375,23 +555,6 @@ async function addRequest(env, session, body) {
 
   if (outcome && outcome.error) return json({ error: outcome.error }, outcome.status || 400);
   return json({ ok: true, id: outcome && outcome.id });
-}
-
-async function cancelOwn(env, session, body) {
-  const id = String(body.id || '');
-  let found = false;
-
-  await env.MARKETPLACE.mutate(QUEUE_KEY, (raw) => {
-    const q = normalise(raw);
-    const i = q.requests.findIndex(r => r.id === id && r.userId === session.user_id);
-    if (i < 0) return undefined;
-    q.requests.splice(i, 1);
-    found = true;
-    return q;
-  });
-
-  if (!found) return json({ error: 'That request is not yours, or is no longer waiting.' }, 404);
-  return json({ ok: true });
 }
 
 async function setOpen(env, open) {
@@ -512,24 +675,49 @@ async function clearQueue(env, body) {
    matched one would have been. */
 async function assignTip(env, body) {
   const tipId = String(body.tipId || '');
-  const id = String(body.id || '');
+  /* The moderator may correct the title — the tipper wrote it in a hurry, or
+     wrapped it in a sentence. Falls back to the tip's own message. */
+  const override = clean(body.song, MAX_SONG);
   let outcome = null;
 
   await env.MARKETPLACE.mutate(QUEUE_KEY, (raw) => {
     const q = normalise(raw);
     const tip = q.tips.find(t => t.id === tipId);
     if (!tip) { outcome = { error: 'No such tip.', status: 404 }; return undefined; }
-    const row = q.requests.find(r => r.id === id);
-    if (!row) { outcome = { error: 'No such request.', status: 404 }; return undefined; }
 
-    if (!row.tipped) {
-      row.tipped = true;
-      q.tipSeq = (q.tipSeq || 0) + 1;
-      row.tipSeq = q.tipSeq;
+    const song = override || clean(tip.message, MAX_SONG);
+    if (song.length < 2) {
+      outcome = { error: 'Give the song a name.', status: 400 };
+      return undefined;
     }
-    /* Recorded even if it was already tipped: two people may tip the same
-       song, and the second one still paid. */
-    row.tip = { amount: tip.amount, currency: tip.currency, by: tip.name, how: 'assigned' };
+    if (q.requests.length >= MAX_PENDING) {
+      outcome = { error: 'The queue is full.', status: 409 };
+      return undefined;
+    }
+    /* Placing it onto a song already waiting would charge one performance
+       twice over again, which is what parked it in the first place. */
+    if (q.requests.some(r => sameSong(r.song, song))) {
+      outcome = { error: 'That song is already in the queue.', status: 409 };
+      return undefined;
+    }
+
+    q.seq = (q.seq || 0) + 1;
+    q.tipSeq = (q.tipSeq || 0) + 1;
+    q.requests.push({
+      id: 'dq_' + tip.id,
+      song,
+      note: '',
+      by: tip.name || 'Someone',
+      /* Not linked to an account. The tip was placed by hand precisely
+         because something about it was unclear; guessing at whose it is
+         would be the one inference this is built to avoid. */
+      userId: null,
+      at: tip.at || Date.now(),
+      seq: q.seq,
+      tipped: true,
+      tipSeq: q.tipSeq,
+      tip: { amount: tip.amount, currency: tip.currency, by: tip.name, placed: true },
+    });
     q.tips = q.tips.filter(t => t.id !== tipId);
     outcome = { ok: true };
     return q;
@@ -563,4 +751,51 @@ async function dropTip(env, body) {
 async function refreshTips(env) {
   const res = await applyTips(env, { force: true });
   return json({ ok: !res.error, ...res });
+}
+
+/* ── EDITING THE $6 LIST ──────────────────────────────────
+   Kept in storage rather than a file so PhantomACE can add a song he has
+   just learned without waiting on a deploy. */
+async function catalogueAdd(env, body) {
+  const song = clean(body.song, MAX_SONG);
+  if (song.length < 2) return json({ error: 'Give the song a name.' }, 400);
+  let outcome = null;
+
+  await env.MARKETPLACE.mutate(CATALOGUE_KEY, (raw) => {
+    const c = normaliseCatalogue(raw);
+    if (c.songs.length >= MAX_CATALOGUE) {
+      outcome = { error: 'The list is full.', status: 409 };
+      return undefined;
+    }
+    if (c.songs.some(x => sameSong(x.song, song))) {
+      outcome = { error: 'That song is already on the list.', status: 409 };
+      return undefined;
+    }
+    c.seq = (c.seq || 0) + 1;
+    c.songs.push({ id: 'cat_' + c.seq, song, at: Date.now() });
+    outcome = { ok: true };
+    return c;
+  });
+
+  if (outcome && outcome.error) return json({ error: outcome.error }, outcome.status);
+  return json({ ok: true });
+}
+
+async function catalogueRemove(env, body) {
+  const id = String(body.id || '');
+  let found = false;
+
+  await env.MARKETPLACE.mutate(CATALOGUE_KEY, (raw) => {
+    const c = normaliseCatalogue(raw);
+    if (!c.songs.some(x => x.id === id)) return undefined;
+    c.songs = c.songs.filter(x => x.id !== id);
+    found = true;
+    return c;
+  });
+
+  /* Removing a song does NOT touch anything already queued at the listed
+     price. Somebody paid $6 under the list as it stood; re-pricing their
+     request after the fact would be changing the deal retroactively. */
+  if (!found) return json({ error: 'Not on the list.' }, 404);
+  return json({ ok: true });
 }
