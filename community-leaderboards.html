@@ -49,131 +49,16 @@
     </div>
   </section>
 
+  <!-- The per-game boards moved onto the games themselves. Each one now
+       sits on that game's entry screen, where you see it before you join
+       rather than on a page away from the game it describes. What stays
+       here is what is NOT a single game: the community boards above. -->
   <section class="page-container">
-
-    <div class="leaderboard-tabs">
-      <button class="leaderboard-tab active" data-board="skull-clicker">Skull Clicker</button>
-      <button class="leaderboard-tab" data-board="commander-bingo">Commander Bingo</button>
-      <button class="leaderboard-tab" data-board="mana-clash">Mana Clash</button>
-      <button class="leaderboard-tab" data-board="mtgbbb">MTGBBB</button>
-    </div>
-
-    <div class="leaderboard-panels">
-
-      <div class="leaderboard-panel active" id="board-skull-clicker">
-        <div class="card leaderboard-table">
-          <div class="lb-header">
-            <span class="lb-col-rank">Rank</span>
-            <span class="lb-col-name">Player</span>
-            <span class="lb-col-score">High Score</span>
-          </div>
-          <div class="lb-row lb-gold"><span class="lb-col-rank">1</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row lb-silver"><span class="lb-col-rank">2</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row lb-bronze"><span class="lb-col-rank">3</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">4</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">5</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">6</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">7</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">8</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">9</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">10</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-empty">Leaderboard data coming soon</div>
-        </div>
-      </div>
-
-      <div class="leaderboard-panel" id="board-commander-bingo">
-        <div class="card leaderboard-table">
-          <div class="lb-header">
-            <span class="lb-col-rank">Rank</span>
-            <span class="lb-col-name">Player</span>
-            <span class="lb-col-score">Bingos</span>
-          </div>
-          <div class="lb-row lb-gold"><span class="lb-col-rank">1</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row lb-silver"><span class="lb-col-rank">2</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row lb-bronze"><span class="lb-col-rank">3</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">4</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">5</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">6</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">7</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">8</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">9</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">10</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-empty">Leaderboard data coming soon</div>
-        </div>
-      </div>
-
-      <div class="leaderboard-panel" id="board-mana-clash">
-        <h3 class="lb-subhead">Most Wins</h3>
-        <p class="lb-subnote">Only 10,000-point games count. Practice rooms never do.</p>
-        <div class="card leaderboard-table" id="table-mana-clash-wins">
-          <div class="lb-header">
-            <span class="lb-col-rank">Rank</span>
-            <span class="lb-col-name">Player</span>
-            <span class="lb-col-score">Wins</span>
-          </div>
-          <div class="lb-row lb-gold"><span class="lb-col-rank">1</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row lb-silver"><span class="lb-col-rank">2</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row lb-bronze"><span class="lb-col-rank">3</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">4</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">5</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">6</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">7</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">8</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">9</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">10</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-empty">Leaderboard data coming soon</div>
-        </div>
-        <h3 class="lb-subhead">Highest Score</h3>
-        <p class="lb-subnote">Every player&rsquo;s final score counts, not only the winner&rsquo;s.</p>
-        <div class="card leaderboard-table" id="table-mana-clash">
-          <div class="lb-header">
-            <span class="lb-col-rank">Rank</span>
-            <span class="lb-col-name">Player</span>
-            <span class="lb-col-score">High Score</span>
-          </div>
-          <div class="lb-row lb-gold"><span class="lb-col-rank">1</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row lb-silver"><span class="lb-col-rank">2</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row lb-bronze"><span class="lb-col-rank">3</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">4</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">5</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">6</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">7</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">8</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">9</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">10</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-empty">Leaderboard data coming soon</div>
-        </div>
-      </div>
-
-
-      <!-- MTGBBB. The board has been written by the game's own end.js since it
-           shipped, and settles a monthly prize with the rest of them — it just
-           had no tab, so chat played a whole box crack for points that were
-           recorded, awarded and never shown. Points rather than Bingos:
-           mtgbbb-scoring pays for rare and mythic pulls as well as for lines,
-           so a score is not a count of bingos. -->
-      <div class="leaderboard-panel" id="board-mtgbbb">
-        <div class="card leaderboard-table">
-          <div class="lb-header">
-            <span class="lb-col-rank">Rank</span>
-            <span class="lb-col-name">Player</span>
-            <span class="lb-col-score">Points</span>
-          </div>
-          <div class="lb-row lb-gold"><span class="lb-col-rank">1</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row lb-silver"><span class="lb-col-rank">2</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row lb-bronze"><span class="lb-col-rank">3</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">4</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">5</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">6</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">7</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">8</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">9</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-row"><span class="lb-col-rank">10</span><span class="lb-col-name">---</span><span class="lb-col-score">--</span></div>
-          <div class="lb-empty">Leaderboard data coming soon</div>
-        </div>
-      </div>
-
-    </div>
+    <div class="section-header">Game Leaderboards</div>
+    <p class="lb-moved">
+      Each game keeps its own board now — open a game from the
+      <a href="/games.html">games page</a> and it is on the screen you land on.
+    </p>
   </section>
 
   <div id="site-footer"></div>
@@ -186,19 +71,5 @@
   <script src="/js/notifications.js" defer></script>
   <script src="/js/twitch.js" defer></script>
   <script src="/js/pages/leaderboards.js" defer></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      const tabs = document.querySelectorAll('.leaderboard-tab');
-      const panels = document.querySelectorAll('.leaderboard-panel');
-      tabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-          tabs.forEach(t => t.classList.remove('active'));
-          panels.forEach(p => p.classList.remove('active'));
-          tab.classList.add('active');
-          document.getElementById('board-' + tab.dataset.board).classList.add('active');
-        });
-      });
-    });
-  </script>
 </body>
 </html>

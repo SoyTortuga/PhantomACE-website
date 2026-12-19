@@ -1,1 +1,13 @@
 
+
+/* The per-game boards moved onto the games. This is what is left in their
+   place: a line saying where they went. */
+.lb-moved {
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color: var(--text-sec);
+  opacity: 0.8;
+  padding: 0.5rem 0 0;
+}
+
+.lb-moved a { color: var(--red); }

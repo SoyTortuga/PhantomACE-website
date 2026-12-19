@@ -9,8 +9,9 @@
    - A stored rarity outside the real ladder is reported as 'common' by both
      the public showcase read and the owner's own read; real tiers (including
      Dino Park's epic/legendary eggs) pass through untouched.
-   - The client guards in js/pages/leaderboards.js and js/pages/profile.js
-     (safeRarity / safeVariant / safeSrc) reject attribute-breaking input.
+   - The client guards in js/game-board.js (the in-game leaderboards) and
+     js/pages/profile.js (safeRarity / safeVariant / safeSrc) reject
+     attribute-breaking input.
    ══════════════════════════════════════════════ */
 
 import { readFileSync } from 'node:fs';
@@ -127,7 +128,7 @@ check('RARITIES ladder', [...RARITIES], ['common', 'uncommon', 'rare', 'epic', '
 
 /* ── client guards ─────────────────────────────────────────────────── */
 function extract(file, names) {
-  const src = readFileSync(join(here, '../../js/pages', file), 'utf8');
+  const src = readFileSync(join(here, '../..', file), 'utf8');
   const parts = [];
   const rar = src.match(/var RARITIES = \[[^\]]*\];/);
   if (rar) parts.push(rar[0]);
@@ -145,7 +146,12 @@ function extract(file, names) {
   return (0, eval)('(function(){' + parts.join('\n') + '\nreturn {' + names.join(',') + '};})()');
 }
 
-for (const file of ['leaderboards.js', 'profile.js']) {
+/* game-board.js got these guards when the per-game boards moved off
+   /community-leaderboards.html and onto the games themselves. It renders the
+   same player-supplied rarities and variants into the same class names and
+   image paths, so it is checked with the same payloads — a guard that only
+   covers where the code USED to live is not a guard. */
+for (const file of ['js/game-board.js', 'js/pages/profile.js']) {
   const g = extract(file, ['safeRarity', 'safeVariant']);
   check(`${file} safeRarity payload`, g.safeRarity(EVIL), 'common');
   check(`${file} safeRarity mythic`, g.safeRarity('mythic'), 'mythic');
@@ -158,7 +164,7 @@ for (const file of ['leaderboards.js', 'profile.js']) {
 }
 
 {
-  const g = extract('profile.js', ['safeSrc']);
+  const g = extract('js/pages/profile.js', ['safeSrc']);
   check('safeSrc site path', g.safeSrc('/assets/badges/agate-hunt.png'), '/assets/badges/agate-hunt.png');
   check('safeSrc https', g.safeSrc('https://static-cdn.jtvnw.net/x.png'), 'https://static-cdn.jtvnw.net/x.png');
   check('safeSrc data png', g.safeSrc('data:image/png;base64,AAAA'), 'data:image/png;base64,AAAA');

@@ -861,6 +861,11 @@
     <div class="section-hdr" style="width:100%;max-width:620px">Open Rooms</div>
     <div class="dice-picker" id="dicePicker" hidden></div>
   <div class="room-list" id="roomList"><div class="muted" style="text-align:center">Loading…</div></div>
+
+  <!-- Two boards, because Mana Clash ranks two different things: the best
+       single game anyone has played, and who wins most. -->
+  <div id="mcBoardScore"></div>
+  <div id="mcBoardWins"></div>
   </div>
 </div>
 
@@ -1016,6 +1021,8 @@
 
 <script src="/js/session-read.js"></script>
 <script src="/js/game-nav.js"></script>
+<script src="/js/cosmetic-variants.js"></script>
+<script src="/js/game-board.js"></script>
 <script>
 /* ══════════════════════════════════════════════
    MANA CLASH — Farkle client
@@ -3096,6 +3103,20 @@ if (!session) {
   loadDiceSets();
   setInterval(() => { if (!roomCode) { loadRooms(); loadTournament(); } }, 8000);
 }
+</script>
+
+<script>
+  /* Two boards: the best single game, and who wins most. Both are kept so a
+     player who never posts a monster score can still see themselves ranked
+     for turning up and winning. */
+  if (window.GameBoard) {
+    GameBoard.mount('#mcBoardScore', {
+      game: 'mana-clash', title: 'High Scores', empty: 'No scores yet.'
+    });
+    GameBoard.mount('#mcBoardWins', {
+      game: 'mana-clash-wins', title: 'Most Wins', empty: 'No wins yet.'
+    });
+  }
 </script>
 </body>
 </html>

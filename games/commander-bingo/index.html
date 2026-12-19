@@ -558,6 +558,7 @@
       <div class="divider">or</div>
       <button class="practice-btn" onclick="startPractice()">Practice Mode</button>
     </div>
+    <div id="bingoBoard"></div>
   </div>
 
   <!-- ════ CARD SCREEN ════ -->
@@ -615,6 +616,8 @@
 
   <script src="/js/session-read.js"></script>
   <script src="/js/game-nav.js"></script>
+  <script src="/js/cosmetic-variants.js"></script>
+<script src="/js/game-board.js"></script>
   <script src="events.js"></script>
   <script>
     let gameMode = null;
@@ -1264,5 +1267,15 @@
 
     loadBingoInventory();
   </script>
+
+<script>
+  /* The board shows on the join screen, where you land before entering a
+     code. It is read-only here — Commander Bingo's own result flow does not
+     write lb_bingo from the client (the server pays that board), so there is
+     nothing to refresh after a game. */
+  if (window.GameBoard) GameBoard.mount('#bingoBoard', {
+    game: 'commander-bingo', title: 'Most Bingos', empty: 'No bingos yet.'
+  });
+</script>
 </body>
 </html>

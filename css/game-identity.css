@@ -49,3 +49,76 @@ body {
    over-map HUD already sits on dark pills or carries its own text-shadow — so
    drop the inherited outline in light to avoid the smudged look. */
 :root[data-theme="light"] body { text-shadow: none; }
+
+/* ══════════════════════════════════════════════
+   SHARED IN-GAME LEADERBOARD (.gm-board)
+
+   The boards used to sit on one central page, away from the game they
+   belonged to. They live on each game's own entry screen now, so the
+   three games that needed one render it from the same markup instead of
+   each inventing a table. Skull Clicker keeps its own richer Ranks tab
+   (season vs all-time) and does not use this.
+
+   Rendered by /js/game-board.js. Styled here because game-identity.css is
+   the sheet every standalone game already links.
+   ══════════════════════════════════════════════ */
+
+.gm-board {
+  width: 100%;
+  max-width: 420px;
+  margin: 1.25rem auto 0;
+  border-top: 1px solid var(--border, #1a1a1a);
+  border-bottom: 1px solid var(--border, #1a1a1a);
+  padding: 0.6rem 0;
+  font-family: var(--font-ui);
+  font-size: 14px;
+}
+
+.gm-board-title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 0.06em;
+  color: var(--text-sec, #fff);
+  text-align: center;
+  padding-bottom: 0.45rem;
+  opacity: 0.85;
+}
+
+.gm-board-row {
+  display: grid;
+  grid-template-columns: 1.6rem 1fr auto;
+  gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.22rem 0.75rem;
+}
+
+.gm-board-rank { text-align: right; opacity: 0.5; font-variant-numeric: tabular-nums; }
+.gm-board-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gm-board-score { font-variant-numeric: tabular-nums; opacity: 0.85; }
+
+/* The one sanctioned use of colour outside the palette: rank, not decoration. */
+.gm-board-row[data-rank="1"] .gm-board-rank { color: var(--medal-gold);   opacity: 1; }
+.gm-board-row[data-rank="2"] .gm-board-rank { color: var(--medal-silver); opacity: 1; }
+.gm-board-row[data-rank="3"] .gm-board-rank { color: var(--medal-bronze); opacity: 1; }
+
+/* You, wherever you placed. */
+.gm-board-row.is-you .gm-board-name { color: var(--red); }
+
+.gm-board-empty {
+  text-align: center;
+  padding: 0.5rem 0.75rem;
+  opacity: 0.55;
+}
+
+/* Earned badges beside a name on an in-game board. Rank/rarity colour is the
+   sanctioned palette exception; the rarity word is validated against a fixed
+   list in game-board.js before it reaches this class name. */
+.gm-badge-row { margin-left: 0.35rem; white-space: nowrap; }
+.gm-badge { font-size: 0.8em; margin-left: 0.1rem; }
+.gm-badge-common    { color: var(--text-dim); }
+.gm-badge-uncommon  { color: var(--rarity-uncommon); }
+.gm-badge-rare      { color: var(--rarity-rare); }
+.gm-badge-epic      { color: var(--rarity-rare); }
+.gm-badge-legendary { color: var(--rarity-mythic); }
+.gm-badge-mythic    { color: var(--rarity-mythic); }
+.gm-badge-exclusive { color: var(--exclusive); }
