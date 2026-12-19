@@ -159,6 +159,50 @@ const ok = (label, cond) => check(label, !!cond, true);
   await new Promise(r => server.close(r));
 }
 
+/* ── Retired pages still land somewhere ───────────────────────
+   A 301 is PERMANENT and every browser that follows it caches it, so a
+   redirect pointing at a page that has since been deleted is worse than
+   no redirect at all: it locks people into a dead end that a later fix
+   cannot reach. /games/shell-shock did exactly that for a while — it
+   forwarded to /games/phamshock/ after PhamShock itself was removed.
+
+   So every retired URL is followed to its END here, not merely checked
+   for being a redirect. */
+{
+  const statik = createStatic(REPO);
+
+  const retired = [
+    '/daily', '/daily.html',
+    '/giveaway', '/giveaway.html',
+    '/games/shell-shock', '/games/phamshock/', '/games/memory-match/',
+    '/soup-salad-sandwich',
+    '/community-stats',
+  ];
+
+  for (const start of retired) {
+    let at = start;
+    let decision = null;
+    /* Follow the chain rather than trusting one hop. A loop would hang a
+       browser, so a bounded walk also proves there is not one. */
+    let hops = 0;
+    for (; hops < 6; hops++) {
+      const u = new URL(at, 'https://phantomace.tv');
+      decision = statik.resolve(u.pathname, u.search);
+      if (decision.kind !== 'redirect') break;
+      at = decision.location;
+    }
+    ok(`${start} settles without looping`, hops < 6);
+    ok(`${start} ends on a real page, not a 404`,
+      decision && decision.kind === 'file');
+  }
+
+  /* And the games that are still here must not have been swept up. */
+  for (const live of ['/games/dino-park/', '/games/mana-clash/', '/games/skull-clicker/']) {
+    const d = statik.resolve(live, '');
+    ok(`${live} still serves`, d.kind === 'file');
+  }
+}
+
 /* ── Report ─────────────────────────────────────────────────────────── */
 if (failures.length) {
   console.error(`\n✗ ${failures.length} failed, ${passed} passed\n`);

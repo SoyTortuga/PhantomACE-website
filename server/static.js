@@ -189,7 +189,19 @@ export function createStatic(root) {
        exists, and after a rename it does not — so /community-stats.html
        would 404 here instead of being forwarded. */
     const MOVED = [
-      { from: ['games', 'shell-shock'], to: '/games/phamshock/' },
+      /* PhamShock, Memory Match and the Soup page went with the cut to five
+         games. All three had real URLs people bookmarked and the bot posted,
+         so they land on the games list rather than 404ing.
+
+         shell-shock pointed at /games/phamshock/ when that still existed.
+         Leaving it would 301 — permanently, cached by every browser that
+         followed it — into a page that is now a 404, which is a worse
+         outcome than the rename this redirect was written to fix. */
+      { from: ['games', 'shell-shock'],  to: '/games' },
+      { from: ['games', 'phamshock'],    to: '/games' },
+      { from: ['games', 'memory-match'], to: '/games' },
+      { from: ['soup-salad-sandwich'],      to: '/games' },
+      { from: ['soup-salad-sandwich.html'], to: '/games' },
       { from: ['community-stats'],      to: '/phamily-time' },
       { from: ['community-stats.html'], to: '/phamily-time' },
       /* The monthly giveaway was stood down and its page became the Sigil
