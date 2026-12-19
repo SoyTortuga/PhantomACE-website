@@ -25,6 +25,18 @@
     <h1 class="page-hero-title">VIP</h1>
     <p class="page-hero-subtitle">Recognized by the streamer for your dedication</p>
   </section>
+  <!-- The Phamily dropdown that used to carry these four lives in the
+       account menu now, as one entry. Without this the VIP and Moderator
+       pages would be reachable only by typing the URL. nav.js gates the
+       same .nav-tier markup here as it did in the nav, so a tier nobody
+       has unlocked is still shown locked rather than linked. -->
+  <nav class="tier-switch" aria-label="Phamily tiers">
+      <a href="/membership/viewer">Viewer &amp; Follower</a>
+      <a href="/membership/subscriber" class="nav-tier" data-tier="subscriber">Subscriber</a>
+      <span class="tier-switch-here">VIP</span>
+      <a href="/membership/moderator" class="nav-tier" data-tier="moderator">Moderator</a>
+  </nav>
+
 
   <section class="page-container">
     <div class="phamily-tiers">

@@ -70,10 +70,16 @@ document.addEventListener('DOMContentLoaded', () => {
   /* Reversible on purpose: it both locks AND unlocks, so re-running it after
      the session changes (a VIP grant via Refresh) can restore a tier, not just
      take one away. The href is rebuilt from data-tier — the same path the
-     markup ships — so a relocked-then-unlocked item points where it should. */
+     markup ships — so a relocked-then-unlocked item points where it should.
+
+     TWO PLACES, not one. The Phamily dropdown that held these moved into the
+     account menu as a single entry, and the four tier pages carry their own
+     switcher instead. Selecting only '.site-nav .nav-tier' would have left
+     this walking an empty list — locking nothing, anywhere — which is the
+     quiet kind of broken: no error, just every tier advertised to everyone. */
   function gateTiers() {
     var titles = { subscriber: 'Unlocked for subscribers', vip: 'Invite only', moderator: 'Staff only' };
-    document.querySelectorAll('.site-nav .nav-tier').forEach(function (el) {
+    document.querySelectorAll('.site-nav .nav-tier, .tier-switch .nav-tier').forEach(function (el) {
       var tier = el.dataset.tier;
       if (tierUnlocked(tier)) {
         el.classList.remove('locked');

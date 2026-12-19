@@ -13,7 +13,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
           <nav class="site-nav" id="siteNav">
             <a href="/" data-page="home">Home</a>
-            <a href="/about.html" data-page="about">About</a>
             <a href="/drums" data-page="drums">Drums</a>
             <div class="nav-has-sub" data-page="events">
               <a href="/events.html" data-page="events">Events</a>
@@ -23,17 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <a href="/redeem.html">Redeem Code</a>
               </div>
             </div>
-            <a href="/media.html" data-page="media">Media</a>
             <a href="/games.html" data-page="games">Games</a>
-            <div class="nav-has-sub" data-page="membership">
-              <a class="nav-parent" data-page="membership">Phamily</a>
-              <div class="nav-submenu">
-                <a href="/membership/viewer">Viewer &amp; Follower</a>
-                <a href="/membership/subscriber" class="nav-tier" data-tier="subscriber">Subscriber</a>
-                <a href="/membership/vip" class="nav-tier" data-tier="vip">VIP</a>
-                <a href="/membership/moderator" class="nav-tier" data-tier="moderator">Moderator</a>
-              </div>
-            </div>
             <div class="nav-has-sub" data-page="community">
               <a href="/community.html" data-page="community">Community</a>
               <div class="nav-submenu">
@@ -91,6 +80,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <a href="/mod-toolbox.html" class="account-menu-item account-menu-item-staff" id="accountMenuToolbox" hidden>🛠 Admin Dashboard</a>
                 <a href="/overlay-dashboard.html" class="account-menu-item account-menu-item-staff" id="accountMenuDashboard" hidden>🖥 Overlay Dashboard</a>
                 <a href="/profile" class="account-menu-item" id="accountMenuProfile">Profile</a>
+                <a href="/membership/viewer" class="account-menu-item">Phamily</a>
                 <a href="/redeem.html" class="account-menu-item">Redeems</a>
                 <a href="/shop" class="account-menu-item">Sigil Shop</a>
                 <a href="/inventory.html" class="account-menu-item">Inventory</a>

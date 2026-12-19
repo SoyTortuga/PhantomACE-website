@@ -165,3 +165,41 @@
   height: 1px;
   background: linear-gradient(90deg, transparent, rgba(255, 0, 0, 0.3), transparent);
 }
+
+/* ── Moving between the four tiers ──────────────────────────────────────
+   The Phamily nav dropdown became one entry in the account menu, so each
+   tier page carries the way to the other three. Top/bottom borders only —
+   a side rail is the AI-tell the project bans outright. */
+.tier-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  max-width: 1100px;
+  margin: 0 auto 2rem;
+  padding: 0.7rem 1.5rem;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.tier-switch a,
+.tier-switch-here {
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+
+.tier-switch a {
+  color: var(--text-sec);
+  opacity: 0.75;
+}
+
+.tier-switch a:hover {
+  color: var(--red);
+  opacity: 1;
+}
+
+/* The page you are on: stated, not linked. */
+.tier-switch-here {
+  color: var(--text-pri);
+  border-bottom: 2px solid var(--red);
+}

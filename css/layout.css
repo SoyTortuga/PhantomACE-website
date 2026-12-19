@@ -148,12 +148,14 @@
 
 /* A tier the viewer hasn't unlocked: still listed, but greyed with a lock and
    not clickable. nav.js strips its href, so there is nothing to follow. */
-.nav-submenu a.locked {
+.nav-submenu a.locked,
+.tier-switch a.locked {
   opacity: 0.4;
   cursor: default;
   pointer-events: none;
 }
-.nav-submenu a.locked::after {
+.nav-submenu a.locked::after,
+.tier-switch a.locked::after {
   content: ' 🔒';
   font-size: 14px;
 }
