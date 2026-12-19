@@ -121,17 +121,27 @@ document.addEventListener('DOMContentLoaded', () => {
             <a href="https://www.tiktok.com/@phantomaceirl" target="_blank" rel="noopener">TikTok</a>
           </div>
 
+          <!-- Mirrors the nav, plus the three pages the nav no longer carries.
+
+               Home is the logo, and Sigils and Redeem Code are both in the
+               nav's Events menu, so those three were saying it twice.
+
+               About, Media and Phamily are NOT duplicates — this row is the
+               only link to them left on the site. All three are live:
+               /api/about serves a bio and stats the broadcaster edits,
+               /api/media backs a gallery moderators upload to, and the tier
+               pages sell the thing people subscribe for. Drums is meant to
+               absorb the first two eventually, but its own bio and clip
+               blocks are still placeholders — drop these before that lands
+               and the pages are reachable only by typing the URL. -->
           <nav class="footer-links">
-            <a href="/">Home</a>
-            <a href="/about.html">About</a>
             <a href="/drums">Drums</a>
             <a href="/events.html">Events</a>
-            <a href="/sigils">Sigils</a>
-            <a href="/redeem.html">Redeem Code</a>
-            <a href="/media.html">Media</a>
             <a href="/games.html">Games</a>
-            <a href="/membership/viewer">Phamily</a>
             <a href="/community.html">Community</a>
+            <a href="/about.html">About</a>
+            <a href="/media.html">Media</a>
+            <a href="/membership/viewer">Phamily</a>
           </nav>
 
           <nav class="footer-legal">
