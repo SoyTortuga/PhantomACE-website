@@ -295,7 +295,10 @@ const index = (env) => {
   ok('and a re-add replaces the tile rather than doubling it',
     /GALLERY_DATA\.findIndex\(i => i && i\.id === added\.id\)/.test(js));
 
-  const html = read('media.html');
+/* The gallery lives on the drums page now: About and Media were folded
+   into it and both URLs redirect there. The markup moved verbatim, so
+   these checks still mean what they meant — only the file changed. */
+  const html = read('drums.html');
   ok('the modal offers both ways in', /id="modeClipBtn"/.test(html) && /id="modeFileBtn"/.test(html));
   ok('with a link field', /id="clipUrl"/.test(html));
   ok('and a recent-clip picker', /id="clipRecent"/.test(html));

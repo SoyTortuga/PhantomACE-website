@@ -38,8 +38,7 @@
       ['/events.html', 'Events', ''],
       ['/community.html', 'Community', ''],
       ['/membership/viewer', 'Phamily', ''],
-      ['/media.html', 'Media', ''],
-      ['/about.html', 'About', '']
+      ['/drums', 'Drums', '']
     ];
     for (var i = 0; i < links.length; i++) {
       var a = document.createElement('a');

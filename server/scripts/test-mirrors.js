@@ -132,7 +132,10 @@ const CLIENT_PARK = 'games/dino-park/index.html';
   const list = grab('functions/api/media/upload.js', /^export const CATEGORIES = \[([^\]]*)\];/m, 'CATEGORIES');
   const server = [...(list || '').matchAll(/'([a-z]+)'/g)].map(m => m[1]).sort();
 
-  const html = read('media.html');
+/* The gallery lives on the drums page now: About and Media were folded
+   into it and both URLs redirect there. The markup moved verbatim, so
+   these checks still mean what they meant — only the file changed. */
+  const html = read('drums.html');
   /* The filter bar marks each category it can show. */
   const filters = [...html.matchAll(/data-filter="([a-z]+)"/g)].map(m => m[1])
     .filter(c => c !== 'all');

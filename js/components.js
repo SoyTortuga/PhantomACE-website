@@ -126,21 +126,18 @@ document.addEventListener('DOMContentLoaded', () => {
                Home is the logo, and Sigils and Redeem Code are both in the
                nav's Events menu, so those three were saying it twice.
 
-               About, Media and Phamily are NOT duplicates — this row is the
-               only link to them left on the site. All three are live:
-               /api/about serves a bio and stats the broadcaster edits,
-               /api/media backs a gallery moderators upload to, and the tier
-               pages sell the thing people subscribe for. Drums is meant to
-               absorb the first two eventually, but its own bio and clip
-               blocks are still placeholders — drop these before that lands
-               and the pages are reachable only by typing the URL. -->
+               About and Media are gone for real now: the bio they served is
+               the same /api/about bioBody, edited in place on Drums, and the
+               gallery moved there whole. Both URLs redirect to /drums.
+
+               Phamily stays. The account menu that carries it only exists
+               once you are signed in, and the tier pages are what you show
+               someone deciding whether to subscribe. -->
           <nav class="footer-links">
             <a href="/drums">Drums</a>
             <a href="/events.html">Events</a>
             <a href="/games.html">Games</a>
             <a href="/community.html">Community</a>
-            <a href="/about.html">About</a>
-            <a href="/media.html">Media</a>
             <a href="/membership/viewer">Phamily</a>
           </nav>
 

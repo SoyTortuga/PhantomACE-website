@@ -145,7 +145,7 @@
       return '<div class="home-media-tile">' + inner
         + '<span class="home-media-title">' + esc(item.title || '') + '</span></div>';
     }
-    return '<a class="home-media-tile" href="/media.html">' + inner
+    return '<a class="home-media-tile" href="/drums">' + inner
       + '<span class="home-media-title">' + esc(item.title || '') + '</span></a>';
   }
 

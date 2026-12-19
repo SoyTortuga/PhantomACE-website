@@ -202,6 +202,14 @@ export function createStatic(root) {
       { from: ['games', 'memory-match'], to: '/games' },
       { from: ['soup-salad-sandwich'],      to: '/games' },
       { from: ['soup-salad-sandwich.html'], to: '/games' },
+      /* About and Media folded into Drums. The bio they served is the same
+         /api/about bioBody, edited in place on the drums page now, and the
+         gallery moved there whole — so neither page had content of its own
+         left to show. Both were linked from the footer for a year. */
+      { from: ['about'],      to: '/drums' },
+      { from: ['about.html'], to: '/drums' },
+      { from: ['media'],      to: '/drums' },
+      { from: ['media.html'], to: '/drums' },
       { from: ['community-stats'],      to: '/phamily-time' },
       { from: ['community-stats.html'], to: '/phamily-time' },
       /* The monthly giveaway was stood down and its page became the Sigil

@@ -311,7 +311,7 @@ fs.rmSync(TMP, { recursive: true, force: true });
 
 /* ══ THE CATEGORY LIST IS A THREE-WAY MIRROR ═══════════════════════════
    upload.js states the invariant in a comment — "Must match the filter
-   bar and the form's own <select> on media.html. A category the page
+   bar and the form's own <select> on the drums page. A category the page
    cannot filter by is an item nobody will ever see except under 'All'" —
    and it was false. `audio` was added server-side when the overlay's
    per-alert sound uploader started POSTing to /api/media, and the page
@@ -324,7 +324,10 @@ fs.rmSync(TMP, { recursive: true, force: true });
 {
   const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
   const src = fs.readFileSync(path.join(REPO, 'functions/api/media/upload.js'), 'utf8');
-  const page = fs.readFileSync(path.join(REPO, 'media.html'), 'utf8');
+/* The gallery lives on the drums page now: About and Media were folded
+   into it and both URLs redirect there. The markup moved verbatim, so
+   these checks still mean what they meant — only the file changed. */
+  const page = fs.readFileSync(path.join(REPO, 'drums.html'), 'utf8');
   const css = fs.readFileSync(path.join(REPO, 'css/pages/media.css'), 'utf8');
   const js = fs.readFileSync(path.join(REPO, 'js/pages/media.js'), 'utf8');
 

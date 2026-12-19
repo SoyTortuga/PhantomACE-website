@@ -59,11 +59,21 @@ const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, '');
 
 /* ── 1. The shell is wired up ──────────────────────────────────────── */
 {
-  for (const id of ['drumClips', 'drumClipsLead', 'drumGear', 'drumBio', 'drumBooking']) {
+  for (const id of ['galleryGrid', 'drumGear', 'aboutBioBody', 'drumBooking']) {
     ok(`#${id} exists for the renderer to fill`, html.includes(`id="${id}"`));
   }
   ok('the page stylesheet is loaded', html.includes('/css/pages/drums.css'));
   ok('the page script is loaded', html.includes('/js/pages/drums.js'));
+
+  /* The bio and the gallery are not this page's own code. Both arrive from
+     the pages that were folded into it, and both need their script AND
+     their stylesheet or the section renders unstyled or not at all. */
+  ok('the bio editor is loaded', html.includes('/js/pages/about.js'));
+  ok('and its stylesheet', html.includes('/css/pages/about.css'));
+  ok('the gallery is loaded', html.includes('/js/pages/media.js'));
+  ok('and its stylesheet', html.includes('/css/pages/media.css'));
+  ok('the gallery has its upload modal', html.includes('id="uploadModal"'));
+  ok('and its filter bar', html.includes('class="filter-bar"'));
   ok('the no-flash theme script is in <head>', /pham-theme[\s\S]{0,80}data-theme/.test(html));
   ok('it uses the shared page-hero, not a bespoke one', html.includes('class="page-hero"'));
   ok('and goes straight to the title with no eyebrow kicker',
@@ -72,9 +82,14 @@ const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, '');
 
 /* ── 2. Every section has an empty state ───────────────────────────── */
 {
-  ok('clips fall back to a sentence', /Nothing posted yet/.test(js));
   ok('gear falls back to a sentence', /kit rundown is being written/.test(js));
-  ok('the bio falls back to a sentence', /bio is still being written/.test(js));
+
+  /* The playing and the bio bring their own. The gallery renders its own
+     empty state, and the bio's fallback is the prose sitting in the HTML —
+     /api/about omits a field nobody has set and about.js only overwrites
+     what it is given, so the markup is what shows until then. */
+  ok('the bio has prose in the markup to fall back to',
+    /id="aboutBioBody"[\s\S]{0,400}<p>[^<]{40,}/.test(html));
 
   /* The important one: no address means no section, rather than a contact
      box with nothing behind it. */
@@ -86,7 +101,7 @@ const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, '');
 
 /* ── 3. The content blocks are still plain data ────────────────────── */
 {
-  for (const name of ['CLIPS', 'GEAR', 'BIO', 'BOOKING']) {
+  for (const name of ['GEAR', 'BOOKING']) {
     ok(`${name} is declared at the top as data`, new RegExp(`var ${name} = `).test(js));
   }
   ok('the editable blocks come before the rendering machinery',
@@ -94,33 +109,31 @@ const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, '');
   ok('and the file says so in as many words', /EVERYTHING YOU EDIT/.test(js));
 
   /* Content is escaped on the way in, so a stray apostrophe or ampersand in
-     a song title cannot break the page or inject markup. */
-  ok('titles are escaped', /esc\(c\.title/.test(js));
+     a gear line cannot break the page or inject markup. */
   ok('gear lines are escaped', /esc\(i\)/.test(js));
-  ok('bio paragraphs are escaped', /esc\(p\)/.test(js));
+
+  /* The two blocks that left. Posting a clip or fixing the bio was a code
+     edit and a deploy, which put both out of reach of the people who
+     actually have the clips and the words. Re-adding either as a constant
+     here would quietly take that back. */
+  ok('CLIPS is gone — the gallery owns the clips now', !/var CLIPS = /.test(js));
+  ok('BIO is gone — /api/about owns the bio now', !/var BIO = /.test(js));
+  ok('and the page really reads the bio from the API',
+    /id="aboutBioBody"/.test(html) && html.includes('/js/pages/about.js'));
 }
 
-/* ── 4. Embeds ─────────────────────────────────────────────────────── */
+/* ── 4. Embeds ──────────────────────────────────────────────────
+   The clip embeds moved out with the CLIPS block: the gallery frames
+   third-party video now, and test-media-clips.js owns those checks. What
+   is still this page's business is that the gallery it adopted is
+   actually wired in — asserted above — and that nothing here reintroduces
+   an unsandboxed frame of its own. */
 {
-  ok('the embed parent is read off the page', /location\.hostname/.test(js));
-  ok('and fed into the embed url', /'&parent=' \+ parent|parent=' \+ parent/.test(js));
-  ok('and phantomace.tv is NOT baked into an embed url',
+  ok('this page frames nothing itself', !/<iframe/.test(js));
+  ok('and never grants top-navigation', !/allow-top-navigation/.test(js));
+  ok('and bakes no parent domain into an embed url',
     !/clips\.twitch\.tv[^\n]*phantomace\.tv/.test(js) &&
     !/player\.twitch\.tv[^\n]*phantomace\.tv/.test(js));
-  ok('ids are url-encoded', /encodeURIComponent\(clip\.id\)/.test(js));
-  ok('youtube uses the no-cookie host', /youtube-nocookie\.com/.test(js));
-
-  /* Third-party video has to be framed, so the frame is sandboxed. */
-  ok('clip iframes are sandboxed', /sandbox="allow-scripts/.test(js));
-  ok('and never get top-navigation', !/allow-top-navigation/.test(js));
-  ok('iframes load lazily', /loading="lazy"/.test(js));
-
-  /* A grid of iframes appended one at a time lays out and loads on every
-     append. Built as one string and assigned once instead. */
-  ok('the grid is assigned once, not appended per clip',
-    /grid\.innerHTML = usable\.map/.test(js));
-  ok('the frame holds a fixed aspect box so the grid does not jump',
-    /padding-top:\s*56\.25%/.test(css));
 }
 
 /* ── 5. Design identity ────────────────────────────────────────────── */

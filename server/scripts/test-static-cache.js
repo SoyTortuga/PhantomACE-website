@@ -82,7 +82,7 @@ const ok = (label, cond) => check(label, !!cond, true);
      308s /index.html to / and /overlay.html to /overlay. */
   check('the root page is not claimed', cc('/'), null);
   check('nor the overlay', cc('/overlay'), null);
-  check('nor a page by its extensionless name', cc('/about'), null);
+  check('nor a page by its extensionless name', cc('/drums'), null);
   check('nor by its .html name, should one ever be served directly',
     cc('/overlay.html'), null);
   check('nor an unknown path', cc('/robots.txt'), null);
@@ -141,7 +141,7 @@ const ok = (label, cond) => check(label, !!cond, true);
 
   /* A page whose relPath is .html but whose URL has no extension: the
      exclusion keys off the RESOLVED file, so this must be uncached too. */
-  const bare = await head('/about');
+  const bare = await head('/drums');
   check('an extensionless page is served', bare.status, 200);
   ok('and it too is uncached', !!bare.cc && !/s-maxage/.test(bare.cc));
 
