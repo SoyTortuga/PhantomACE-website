@@ -32,9 +32,21 @@
 
 import { Readable } from 'node:stream';
 
-/* Methods that never carry a body. Passing a body stream for these
-   makes the Request constructor throw. */
-const BODYLESS = new Set(['GET', 'HEAD', 'OPTIONS', 'DELETE']);
+/* Methods we do not attach a body stream to.
+
+   GET and HEAD are here because they MUST be: the Request constructor
+   rejects a body on either, by spec. OPTIONS is here because a preflight
+   never carries one and nothing on this site reads it.
+
+   DELETE WAS HERE AND SHOULD NOT HAVE BEEN. The constructor accepts a body
+   on DELETE perfectly happily — only GET and HEAD throw — so including it
+   silently dropped the body off every DELETE. The one route that takes one,
+   media remove, then failed `await request.json()` and answered its own
+   generic "Invalid request", which reads like a malformed client rather
+   than a server that threw the payload away. Removing media had been
+   impossible since the move off Pages, where Request objects arrive whole
+   and this adapter does not exist. */
+const BODYLESS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /* ── REQUEST BODY CAP ────────────────────────────────────────────────────
    The body used to stream into handlers unbounded, so one client could make

@@ -394,8 +394,48 @@ function cookieValue(setCookieList, name) {
   check('a chunked body that grows past the cap is a 413', streamed.status, 413);
   check('caught by the counting stream, not the header', streamed.body, 'streamed');
   check('a chunked body under the cap still works', (await send('z'.repeat(LIMIT - 1), { chunked: true })).body, `${LIMIT - 1}:zzzzzzzzzzzzzzzzzzzz`);
+  /* ── The body has to survive the METHOD, not just the cap ──────────
+     DELETE sat in the adapter's BODYLESS set next to GET and HEAD, on the
+     stated grounds that the Request constructor throws on a body. It does
+     — for GET and HEAD only. So every DELETE arrived with its payload
+     silently discarded, and /api/media/upload's remove answered its own
+     "Invalid request", which reads like a bad client rather than a server
+     that dropped the body. Removing media was impossible for the whole
+     life of the self-hosted server; on Pages, where Request objects come
+     whole and this adapter does not run, it had always worked.
+
+     Asserted over a real socket, because the bug lived in the gap between
+     what the constructor permits and what this file believed. */
+  const sendAs = (method, body) => new Promise((resolve) => {
+    const r = http.request({
+      host: '127.0.0.1', port, method, path: '/api/x',
+      headers: { 'Content-Length': Buffer.byteLength(body) },
+    }, (res) => {
+      let out = ''; res.on('data', d => { out += d; }); res.on('end', () => resolve(out));
+    });
+    r.on('error', () => resolve('error'));
+    r.end(body);
+  });
+
+  const payload = '{"id":"abc"}';
+  for (const method of ['POST', 'DELETE', 'PUT', 'PATCH']) {
+    const got = await sendAs(method, payload);
+    check(`a ${method} body reaches the handler`, got, `${payload.length}:${payload}`);
+  }
+  /* And the two that genuinely cannot carry one still do not, because
+     attaching a stream to either throws at construction. */
+  check('a GET still arrives bodyless', await sendAs('GET', payload), '0:');
+
   server.close();
   check('DEFAULT_BODY_LIMIT is used when no cap is passed', DEFAULT_BODY_LIMIT, 1024 * 1024);
+
+  /* The set itself, so the next edit to it has to be deliberate. */
+  const adapterSrc = fs.readFileSync(path.join(REPO, 'server/adapter.js'), 'utf8');
+  const declared = /const BODYLESS = new Set\(\[([^\]]*)\]\)/.exec(adapterSrc);
+  ok('BODYLESS is declared', !!declared);
+  const members = declared[1].split(',').map(x => x.trim().replace(/'/g, '')).filter(Boolean);
+  check('and holds only the methods that cannot carry a body',
+    members.sort(), ['GET', 'HEAD', 'OPTIONS']);
 }
 
 /* ── 5b. Rate limiter ────────────────────────────────────────────────── */
