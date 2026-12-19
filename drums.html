@@ -57,7 +57,13 @@
     <section class="drum-section">
       <h2 class="drum-h2">The kit</h2>
       <p class="drum-lead">What the noise is actually coming out of.</p>
-      <div class="drum-gear" id="drumGear"></div>
+      <!-- Filled from /api/about's drumGear field, edited in place like the
+           bio. The card below is the fallback the API's silence falls back
+           to — about.js only overwrites a field that has actually been set,
+           so this is what shows until the kit is written up. -->
+      <div class="drum-gear" id="drumGear">
+        <div class="card drum-empty"><p>The kit rundown is being written up.</p></div>
+      </div>
     </section>
 
     <!-- ══ THE DRUMMER ════════════════════════════════════════════════ -->

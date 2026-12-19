@@ -30,10 +30,67 @@
     statStreams: 'statStreams',
     statGoals: 'statGoals',
     statCommunity: 'statCommunity',
+    drumGear: 'drumGear',
   };
 
   /* bioBody is many paragraphs; the rest are single elements. */
   const MULTILINE = new Set(['bioBody']);
+
+  /* drumGear is neither: it is a LIST OF GROUPS, so it cannot round-trip
+     through paragraphs. One blank-line-separated block per group, the first
+     line naming it and the rest its pieces — the same blank-line convention
+     the bio box already uses, so there is one rule to learn rather than two.
+
+         Shells
+         22" kick
+         12" rack tom
+
+         Cymbals
+         14" hi-hats
+
+     Everything is set with textContent on the way in, so a stored kit can
+     never be markup — the same guarantee the prose fields have. */
+  const STRUCTURED = {
+    drumGear: {
+      /* The box starts empty the first time, and an empty box does not
+         explain that a blank line starts a group. The placeholder does. */
+      hint: 'Shells\n22" kick\n14" snare\n\nCymbals\n14" hi-hats\n20" ride',
+      toDom(el, text) {
+        el.textContent = '';
+        for (const block of text.split(/\n{2,}/)) {
+          const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+          if (!lines.length) continue;
+
+          const group = document.createElement('div');
+          group.className = 'card drum-gear-group';
+
+          const head = document.createElement('h3');
+          head.className = 'drum-h3';
+          head.textContent = lines[0];
+          group.appendChild(head);
+
+          if (lines.length > 1) {
+            const list = document.createElement('ul');
+            list.className = 'drum-gear-list';
+            for (const item of lines.slice(1)) {
+              const li = document.createElement('li');
+              li.textContent = item;
+              list.appendChild(li);
+            }
+            group.appendChild(list);
+          }
+          el.appendChild(group);
+        }
+      },
+      fromDom(el) {
+        return [...el.querySelectorAll('.drum-gear-group')].map((group) => {
+          const head = group.querySelector('h3');
+          const items = [...group.querySelectorAll('li')].map(li => li.textContent.trim());
+          return [head ? head.textContent.trim() : '', ...items].filter(Boolean).join('\n');
+        }).filter(Boolean).join('\n\n');
+      },
+    },
+  };
 
   let content = {};
   let editing = false;
@@ -45,6 +102,7 @@
     if (content[name]) return content[name];
     const el = $(FIELDS[name]);
     if (!el) return '';
+    if (STRUCTURED[name]) return STRUCTURED[name].fromDom(el);
     if (MULTILINE.has(name)) {
       return [...el.querySelectorAll('p')].map(p => p.textContent.trim()).join('\n\n');
     }
@@ -54,6 +112,7 @@
   function applyField(name, text) {
     const el = $(FIELDS[name]);
     if (!el || !text) return;
+    if (STRUCTURED[name]) { STRUCTURED[name].toDom(el, text); return; }
     if (MULTILINE.has(name)) {
       el.textContent = '';
       for (const para of text.split(/\n{2,}/)) {
@@ -115,10 +174,12 @@
       if (!el) continue;
 
       const box = document.createElement('textarea');
-      box.className = 'about-edit-box' + (MULTILINE.has(name) ? ' is-tall' : '');
+      const tall = MULTILINE.has(name) || !!STRUCTURED[name];
+      box.className = 'about-edit-box' + (tall ? ' is-tall' : '');
       box.value = readCurrent(name);
+      if (STRUCTURED[name] && STRUCTURED[name].hint) box.placeholder = STRUCTURED[name].hint;
       box.dataset.field = name;
-      box.rows = MULTILINE.has(name) ? 12 : 1;
+      box.rows = tall ? 12 : 1;
 
       el.dataset.aboutHidden = '1';
       el.style.display = 'none';

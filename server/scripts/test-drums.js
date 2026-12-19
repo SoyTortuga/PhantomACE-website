@@ -82,14 +82,14 @@ const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, '');
 
 /* ── 2. Every section has an empty state ───────────────────────────── */
 {
-  ok('gear falls back to a sentence', /kit rundown is being written/.test(js));
-
-  /* The playing and the bio bring their own. The gallery renders its own
-     empty state, and the bio's fallback is the prose sitting in the HTML —
-     /api/about omits a field nobody has set and about.js only overwrites
-     what it is given, so the markup is what shows until then. */
+  /* Every section brings its own now. The gallery renders its own empty
+     state, and the bio and the kit fall back to the markup — /api/about
+     omits a field nobody has set and about.js only overwrites what it is
+     given, so the HTML is what shows until then. */
   ok('the bio has prose in the markup to fall back to',
     /id="aboutBioBody"[\s\S]{0,400}<p>[^<]{40,}/.test(html));
+  ok('and the kit has its sentence in the markup',
+    /id="drumGear"[\s\S]{0,300}kit rundown is being written/.test(html));
 
   /* The important one: no address means no section, rather than a contact
      box with nothing behind it. */
@@ -101,25 +101,41 @@ const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, '');
 
 /* ── 3. The content blocks are still plain data ────────────────────── */
 {
-  for (const name of ['GEAR', 'BOOKING']) {
+  for (const name of ['BOOKING']) {
     ok(`${name} is declared at the top as data`, new RegExp(`var ${name} = `).test(js));
   }
   ok('the editable blocks come before the rendering machinery',
     js.indexOf('var BOOKING') < js.indexOf('RENDERING \u2014 below here is machinery'));
   ok('and the file says so in as many words', /EVERYTHING YOU EDIT/.test(js));
 
-  /* Content is escaped on the way in, so a stray apostrophe or ampersand in
-     a gear line cannot break the page or inject markup. */
-  ok('gear lines are escaped', /esc\(i\)/.test(js));
+  /* Booking text is escaped on the way in, so a stray ampersand cannot
+     break the page or inject markup. */
+  ok('booking lines are escaped', /esc\(/.test(js));
 
-  /* The two blocks that left. Posting a clip or fixing the bio was a code
-     edit and a deploy, which put both out of reach of the people who
-     actually have the clips and the words. Re-adding either as a constant
+  /* The three blocks that left. Editing any of them was a code edit and a
+     deploy, which put all three out of reach of the people who actually
+     have the clips, the words and the kit. Re-adding one as a constant
      here would quietly take that back. */
   ok('CLIPS is gone — the gallery owns the clips now', !/var CLIPS = /.test(js));
   ok('BIO is gone — /api/about owns the bio now', !/var BIO = /.test(js));
-  ok('and the page really reads the bio from the API',
-    /id="aboutBioBody"/.test(html) && html.includes('/js/pages/about.js'));
+  ok('GEAR is gone — /api/about owns the kit now', !/var GEAR = /.test(js));
+  ok('and the page really reads them from the API',
+    /id="aboutBioBody"/.test(html) && /id="drumGear"/.test(html) &&
+    html.includes('/js/pages/about.js'));
+
+  /* The kit is a list of GROUPS, so it cannot round-trip through the
+     paragraph renderer the bio uses. Its own handler must exist on both
+     sides, or editing it once flattens the kit into prose. */
+  const aboutJs = rd('js/pages/about.js');
+  ok('about.js renders the kit as groups', /drumGear:\s*\{[\s\S]{0,1200}toDom/.test(aboutJs));
+  ok('and reads it back the same way', /drumGear:\s*\{[\s\S]{0,1600}fromDom/.test(aboutJs));
+  ok('and builds it with textContent, never innerHTML',
+    !/drumGear[\s\S]{0,1600}innerHTML/.test(aboutJs));
+
+  /* A field the server does not know about is rejected, so the client
+     handler alone is not enough. */
+  const aboutApi = rd('functions/api/about.js');
+  ok('the server accepts drumGear', /drumGear:\s*\{\s*max:/.test(aboutApi));
 }
 
 /* ── 4. Embeds ──────────────────────────────────────────────────

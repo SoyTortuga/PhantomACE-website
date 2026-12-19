@@ -35,6 +35,12 @@ const FIELDS = {
   statStreams: { max: 12, lines: 1 },
   statGoals: { max: 12, lines: 1 },
   statCommunity: { max: 12, lines: 1 },
+
+  /* The drum kit, on /drums. A list of groups rather than prose: a blank
+     line starts a group, its first line names it, the rest are items. The
+     limits are generous because a kit is a lot of short lines, not a wall
+     — 40 lines is roughly six groups of five pieces. */
+  drumGear: { max: 1600, lines: 40 },
 };
 
 function json(data, status = 200) {

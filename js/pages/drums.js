@@ -2,15 +2,19 @@
    THE DRUMS PAGE
 
    EVERYTHING YOU EDIT IS IN THE FOUR BLOCKS AT THE TOP. They are plain data
-   — lists and strings, no code. Swap a cymbal by editing GEAR. Nothing below
-   "RENDERING" needs touching to change what the page says.
+   — lists and strings, no code. Nothing below "RENDERING" needs touching to
+   change what the page says.
 
-   THE BIO AND THE CLIPS ARE NOT HERE ANY MORE, because neither should need
-   a deploy to change. The bio is /api/about's bioBody, edited in place on
-   the page by the broadcaster (js/pages/about.js). The clips are the media
-   gallery, which moderators upload to (js/pages/media.js). Both used to be
-   constants in this file, which meant the people who actually have the
-   clips could not post one.
+   THE BIO, THE CLIPS AND THE KIT ARE NOT HERE ANY MORE, because none of
+   them should need a deploy to change. The bio and the kit are /api/about
+   fields, edited in place on the page by the broadcaster
+   (js/pages/about.js). The clips are the media gallery, which moderators
+   upload to (js/pages/media.js). All three used to be constants in this
+   file, which meant the people who actually have the clips, the words and
+   the kit could not change any of it.
+
+   What is left here is BOOKING, which is one address and a short list, and
+   is the broadcaster's alone to give out.
 
    A SECTION WITH NO CONTENT HIDES ITSELF rather than rendering a heading over
    nothing: an empty BOOKING hides the booking section outright. So this page
@@ -21,16 +25,6 @@
 
 (function () {
   'use strict';
-
-  /* ── 2. GEAR ─────────────────────────────────────────────────────────
-     Grouped so the list reads like a kit rather than a shopping receipt.
-     Delete a group you do not want; add one the same way. */
-  var GEAR = [
-    // { group: 'Shells',   items: ['Kick —', 'Snare —', 'Rack toms —', 'Floor —'] },
-    // { group: 'Cymbals',  items: ['Hats —', 'Ride —', 'Crashes —'] },
-    // { group: 'Hardware', items: ['Pedal —', 'Throne —', 'Stands —'] },
-    // { group: 'Capture',  items: ['Mics —', 'Interface —', 'Monitoring —'] },
-  ];
 
   /* ── 4. BOOKING ──────────────────────────────────────────────────────
      Leave `email` empty and the whole booking section stays hidden, so no
@@ -64,26 +58,6 @@
      and the host differs between the rig, a dev box and a preview. Read it
      off the page rather than hardcoding phantomace.tv, or every embed breaks
      the moment it is opened anywhere else. */
-  function renderGear() {
-    var host = $('drumGear');
-    if (!host) return;
-
-    var usable = GEAR.filter(function (g) { return g && g.group && (g.items || []).length; });
-    if (!usable.length) {
-      host.innerHTML = '<div class="card drum-empty"><p>The kit rundown is being written up.</p></div>';
-      return;
-    }
-
-    host.innerHTML = usable.map(function (g) {
-      return '<div class="card drum-gear-group">' +
-        '<h3 class="drum-h3">' + esc(g.group) + '</h3>' +
-        '<ul class="drum-gear-list">' +
-          g.items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') +
-        '</ul>' +
-      '</div>';
-    }).join('');
-  }
-
   function renderBooking() {
     var host = $('drumBooking');
     if (!host) return;
@@ -115,7 +89,6 @@
   }
 
   function init() {
-    renderGear();
     renderBooking();
   }
 
